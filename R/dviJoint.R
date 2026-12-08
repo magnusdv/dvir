@@ -101,10 +101,13 @@ dviJoint = function(dvi, assignments = NULL, ignoreSex = FALSE, disableMutations
    else 
     nAss = list(size = nrow(assignments), type = "exact")
 
+  # A specific condition allows pairwise fallback without hiding computational errors
   if(nAss$size > maxAssign)
-    stop2(sprintf("Number of assignments (%s: %g) exceeds max (%d)", nAss$type, nAss$size, maxAssign))
-  show("status", cat(sprintf("Number of assignments: %g (%s)\n", nAss$size, nAss$type)))
-    
+    stop(errorCondition(sprintf("%s%.0f assignments (max %.0f)",
+                                if(nAss$type == "exact") "" else ">=",
+                                nAss$size, maxAssign),
+                        class = "dviMaxAssign", maxAssign = maxAssign))
+  
   if(nAss$size == 0)
     stop2("No assignments")
   
@@ -257,4 +260,3 @@ swapOrientation = function(df, from = NULL, to = NULL) {
     res = cbind(res, df[!names(df) %in% from])
   res
 }
-

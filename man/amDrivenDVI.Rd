@@ -21,7 +21,7 @@ and "nonsimple" (all families with > 1 missing).}
 
 \item{threshold}{LR threshold for 'certain' match.}
 
-\item{threshold2}{LR threshold for 'probable' match (in \emph{simple} families).}
+\item{threshold2}{LR threshold for 'probable' match in pairwise summaries.}
 
 \item{verbose}{A logical.}
 }
@@ -31,7 +31,8 @@ A list of \code{dviReduced} and \code{summary}.
 \description{
 AM-driven identification, i.e., considering one AM family at a time. Simple
 families (exactly 1 missing) are handled directly from the LR matrix, while
-nonsimple families are analysed with \code{\link[=dviJoint]{dviJoint()}}.
+nonsimple families are analysed with \code{\link[=dviJoint]{dviJoint()}}. If joint analysis is skipped,
+pairwise LR summaries are returned without removing the corresponding families.
 }
 \details{
 Note: This function assumes that undisputed identifications have been
@@ -40,7 +41,6 @@ removed. Strange outputs may occur otherwise.
 \examples{
 w = amDrivenDVI(example2)
 w$summary
-w$dviReduced
 
 # Bigger example: Undisputed first
 u = findUndisputed(planecrash)

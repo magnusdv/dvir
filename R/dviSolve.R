@@ -18,7 +18,7 @@
 #'
 #' - **AM-driven analysis**: [amDrivenDVI()]
 #'   - Simple families (1 missing): Summarise conflicting results
-#'   - Complex families (>1 missing): Joint analysis + GLR (unless `joint = FALSE`)
+#'   - Complex families (>1 missing): Joint analysis + GLR, or pairwise summaries if skipped
 #'
 #' - **PM-driven analysis**
 #'   - Summarise remaining victim samples.
@@ -36,10 +36,11 @@
 #'   being undisputed. Default: FALSE.
 #' @param limit	A number passed onto [findUndisputed()]; only pairwise LR values above
 #'   this are considered.
-#' @param joint A logical. If FALSE, skip joint analysis of complex families, retaining
-#'   pairwise LRs and exclusions. Default: TRUE.
+#' @param joint A logical. If FALSE, summarise complex families using pairwise LRs instead
+#'   of joint analysis. Default: TRUE.
 #' @param maxAssign A positive integer, or `Inf`; the maximum number of assignments
-#'   allowed in a joint analysis. Default: 1e5.
+#'   allowed in a joint analysis. Default: 1e5. Families exceeding this limit are
+#'   summarised using pairwise LRs instead.
 #' @param detailedOutput A logical, by default FALSE. See Details.
 #' @param computeLR0 A logical. If TRUE, reference-free diagnostics are added to joint
 #'   tables when `detailedOutput = TRUE`.
@@ -47,12 +48,13 @@
 #'
 #' @return A list of data frames `AM` and `PM` summarising the results,
 #'   including any previously fixed identifications in `dvi$identifications`.
-#'   If `joint = FALSE`, complex-family AM results are marked as skipped.
+#'   If joint analysis is skipped, complex-family AM results contain pairwise LR
+#'   summaries, with the reason for skipping given in the Comment column.
 #'   If `detailedOutput = TRUE`, the output also includes:
 #'
 #' * `LRmatrix`: the LR matrix from the first call to `findUndisputed()`
 #' * `exclusionMatrix` the exclusion matrix from the first call to `findExcluded()`
-#' * `jointTables`: a list of joint tables for each complex family (empty if `joint = FALSE`)
+#' * `jointTables`: a list of joint tables for each complex family analysed jointly
 #'
 #' @examples
 #' dviSolve(example2)
@@ -192,7 +194,7 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
     dvi1 = subsetDVI(dvi, am = fam, verbose = FALSE)
     if(verbose)
       cat(sprintf("Family %s: %s", fam, dvi1$missing))
-    s = .simpleFamDVI(dvi1, threshold = threshold2, LRmatrix = LRmat)
+    s = .amDrivenPairwise(dvi1, threshold2 = threshold2, LRmatrix = LRmat)
     summariesAM = c(summariesAM, list(s))
     if(verbose)
       cat(" -->", s$Conclusion, "\n")
@@ -215,26 +217,23 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
 
   jointTabs = list()
   
-  if(!joint && ncomp) {
-    if(verbose) cat("Joint analysis skipped\n")
-    missfam = getFamily(dvi, dvi$missing)
-    complexMiss = missfam[missfam %in% complexFams]
-    summariesAM = c(summariesAM, list(data.frame(
-      Family = unname(complexMiss), Missing = names(complexMiss), Conclusion = "-", 
-      Comment = "Joint analysis skipped")))
-  }
-
-  # Loop through complex families. Store joints and remove identified victims in each iteration
-  for(fam in if(joint) complexFams else character()) {
+  # Analyse complex families, using pairwise summaries if joint analysis is skipped
+  for(fam in complexFams) {
     dvi1 = subsetDVI(dvi, am = fam, verbose = FALSE)
     
-    s = .complexFamDVI(dvi1, threshold = threshold, LRmatrix = LRmat, maxAssign = maxAssign,
+    s = .complexFamDVI(dvi1, threshold = threshold, threshold2 = threshold2,
+                       LRmatrix = LRmat, joint = joint, maxAssign = maxAssign,
                        computeLR0 = computeLR0 && detailedOutput,
                        verbose = if(verbose) "status" else FALSE)
-    if(is.null(s))
+    summariesAM = c(summariesAM, list(s$AM))
+    if(verbose) {
+      cat("\n"); print(s$AM)
+    }
+
+    # Pairwise fallback is descriptive; keep these families for PM-driven analysis
+    if(is.null(s$joint))
       next
     
-    summariesAM = c(summariesAM, list(s$AM))
     summariesPM = c(summariesPM, list(s$PM))
     jointTabs[[fam]] = s$joint
     
@@ -243,9 +242,6 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
                     am = .mysetdiff(names(dvi$am), fam),
                     pm = .mysetdiff(names(dvi$pm), s$PM$Sample), 
                     removeUnpairedPM = FALSE, verbose = FALSE)
-    if(verbose) {
-      cat("\n"); print(s$AM)
-    }
   }
   
   
@@ -254,6 +250,7 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
 
   vics = names(dvi$pm)
   nv = length(vics)
+  
   if(verbose) {
     if(nv == 0) cat("No remaining victims\n")
     else cat(sprintf("%d remaining victim%s: %s\n", nv, if(nv == 1) "" else "s", toString(vics)))
@@ -344,6 +341,5 @@ printSummary = function(s, nulltext = NULL, addNewline = FALSE) {
   if(!is.null(s$PM)) {
     cat("$PM\n"); print(s$PM)
   }
-  if(addNewline)
-    cat("\n")
+  if(addNewline) cat("\n")
 }

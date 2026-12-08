@@ -38,11 +38,12 @@ being undisputed. Default: FALSE.}
 \item{limit}{A number passed onto \code{\link[=findUndisputed]{findUndisputed()}}; only pairwise LR values above
 this are considered.}
 
-\item{joint}{A logical. If FALSE, skip joint analysis of complex families, retaining
-pairwise LRs and exclusions. Default: TRUE.}
+\item{joint}{A logical. If FALSE, summarise complex families using pairwise LRs instead
+of joint analysis. Default: TRUE.}
 
 \item{maxAssign}{A positive integer, or \code{Inf}; the maximum number of assignments
-allowed in a joint analysis. Default: 1e5.}
+allowed in a joint analysis. Default: 1e5. Families exceeding this limit are
+summarised using pairwise LRs instead.}
 
 \item{detailedOutput}{A logical, by default FALSE. See Details.}
 
@@ -54,12 +55,13 @@ tables when \code{detailedOutput = TRUE}.}
 \value{
 A list of data frames \code{AM} and \code{PM} summarising the results,
 including any previously fixed identifications in \code{dvi$identifications}.
-If \code{joint = FALSE}, complex-family AM results are marked as skipped.
+If joint analysis is skipped, complex-family AM results contain pairwise LR
+summaries, with the reason for skipping given in the Comment column.
 If \code{detailedOutput = TRUE}, the output also includes:
 \itemize{
 \item \code{LRmatrix}: the LR matrix from the first call to \code{findUndisputed()}
 \item \code{exclusionMatrix} the exclusion matrix from the first call to \code{findExcluded()}
-\item \code{jointTables}: a list of joint tables for each complex family (empty if \code{joint = FALSE})
+\item \code{jointTables}: a list of joint tables for each complex family analysed jointly
 }
 }
 \description{
@@ -86,7 +88,7 @@ The function roughly implements the following workflow:
 \item \strong{AM-driven analysis}: \code{\link[=amDrivenDVI]{amDrivenDVI()}}
 \itemize{
 \item Simple families (1 missing): Summarise conflicting results
-\item Complex families (>1 missing): Joint analysis + GLR (unless \code{joint = FALSE})
+\item Complex families (>1 missing): Joint analysis + GLR, or pairwise summaries if skipped
 }
 \item \strong{PM-driven analysis}
 \itemize{
