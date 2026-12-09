@@ -17,8 +17,8 @@
 #'   - Undisputed matches from pairwise LRs: [findUndisputed()]
 #'
 #' - **AM-driven analysis**: [amDrivenDVI()]
-#'   - Simple families (1 missing): Summarise conflicting results
-#'   - Complex families (>1 missing): Joint analysis + GLR, or pairwise summaries if skipped
+#'   - Complex families (>1 missing): Joint analysis and GLRs, unless skipped
+#'   - Simple and skipped families: Summarise the remaining pairwise LRs
 #'
 #' - **PM-driven analysis**
 #'   - Summarise remaining victim samples.
@@ -32,8 +32,8 @@
 #' @param maxIncomp	An integer passed onto [findExcluded()]. A pairing is excluded if the
 #'   number of incompatible markers exceeds this.
 #' @param ignoreSex A logical, by default FALSE.
-#' @param strict A logical passed onto [findUndisputed()], affecting the definition of
-#'   being undisputed. Default: FALSE.
+#' @param strict A logical affecting the definition of undisputed and probable matches.
+#'   See [findUndisputed()]. Default: FALSE.
 #' @param limit	A number passed onto [findUndisputed()]; only pairwise LR values above
 #'   this are considered.
 #' @param joint A logical. If FALSE, summarise complex families using pairwise LRs instead
@@ -50,6 +50,9 @@
 #'   including any previously fixed identifications in `dvi$identifications`.
 #'   If joint analysis is skipped, complex-family AM results contain pairwise LR
 #'   summaries, with the reason for skipping given in the Comment column.
+#'   Pairwise summaries name the best candidate when its LR exceeds 1. Ties are
+#'   separated by a slash, with `/...` after the first two IDs if more are tied.
+#'   On inconclusive joint AM rows, Sample refers to the best pairwise LR.
 #'   If `detailedOutput = TRUE`, the output also includes:
 #'
 #' * `LRmatrix`: the LR matrix from the first call to `findUndisputed()`
@@ -177,87 +180,75 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
 
   
   # ---------------------------------------------------------------------------------------------
-  logHeader("AM-driven: Simple families", verbose, timer)
-
-  nMiss = nMissFam(dvi)
-  simpleFams = names(nMiss[nMiss == 1])
-  nsimp = length(simpleFams)
-  
-  if(verbose) {
-    if(nsimp == 0)
-      cat("0 simple families\n")
-    else
-      cat(sprintf("%d simple famil%s: %s\n\n", nsimp, ifelse(nsimp == 1, "y", "ies"), toString(simpleFams)))
-  }
-  
-  for(fam in simpleFams) {
-    dvi1 = subsetDVI(dvi, am = fam, verbose = FALSE)
-    if(verbose)
-      cat(sprintf("Family %s: %s", fam, dvi1$missing))
-    s = .amDrivenPairwise(dvi1, threshold2 = threshold2, LRmatrix = LRmat)
-    summariesAM = c(summariesAM, list(s))
-    if(verbose)
-      cat(" -->", s$Conclusion, "\n")
-  }
-  
-  
-  # ---------------------------------------------------------------------------------------------
   logHeader("AM-driven: Complex families", verbose, timer)
 
+  nMiss = nMissFam(dvi)
   complexFams = names(nMiss[nMiss > 1])
-  ncomp = length(complexFams)
-  
-  if(verbose) {
-    if(ncomp == 0)
-      cat("0 complex families\n")
-    else
-      cat(sprintf("%d complex famil%s: %s\n\n", ncomp, 
-                  ifelse(ncomp == 1, "y", "ies"), toString(complexFams)))
-  }
+  missing = dvi$missing
+  vics = names(dvi$pm)
+
+  # The last reduction may have removed IDs after the LR matrix was computed
+  if(is.null(LRmat))
+    LRmat = matrix(NA_real_, length(vics), length(missing), dimnames = list(vics, missing))
+  else if(length(vics) != nrow(LRmat) || length(missing) != ncol(LRmat))
+    LRmat = LRmat[vics, missing, drop = FALSE]
 
   jointTabs = list()
-  
-  # Analyse complex families, using pairwise summaries if joint analysis is skipped
+  identifiedAM = identifiedPM = skipped = character()
+  if(verbose)
+    cat("Complex families:", length(complexFams), "\n")
+
+  if(!joint) {
+    skipped[complexFams] = "Joint analysis skipped"
+    complexFams = character()
+  }
+
+  # Each joint analysis uses the PM samples still available to this family
   for(fam in complexFams) {
-    dvi1 = subsetDVI(dvi, am = fam, verbose = FALSE)
-    
-    s = .complexFamDVI(dvi1, threshold = threshold, threshold2 = threshold2,
-                       LRmatrix = LRmat, joint = joint, maxAssign = maxAssign,
+    dvi1 = subsetDVI(dvi, am = fam, pm = vics, verbose = FALSE)
+    s = .complexFamDVI(dvi1, threshold = threshold, LRmatrix = LRmat, maxAssign = maxAssign,
                        computeLR0 = computeLR0 && detailedOutput,
                        verbose = if(verbose) "status" else FALSE)
-    summariesAM = c(summariesAM, list(s$AM))
-    if(verbose) {
-      cat("\n"); print(s$AM)
+    if(!is.null(s$reason)) {
+      skipped[fam] = s$reason
+      if(verbose)
+        cat(fam, ": ", s$reason, "\n", sep = "")
+      next
     }
 
-    # Pairwise fallback is descriptive; keep these families for PM-driven analysis
-    if(is.null(s$joint))
-      next
-    
+    summariesAM = c(summariesAM, list(s$AM))
     summariesPM = c(summariesPM, list(s$PM))
-    jointTabs[[fam]] = s$joint
-    
-    # Reduce main DVI dataset
-    dvi = subsetDVI(dvi, 
-                    am = .mysetdiff(names(dvi$am), fam),
-                    pm = .mysetdiff(names(dvi$pm), s$PM$Sample), 
-                    removeUnpairedPM = FALSE, verbose = FALSE)
+    if(detailedOutput)
+      jointTabs[[fam]] = s$joint
+    if(verbose)
+      print(s$AM)
+
+    # The whole family has an AM summary, but only accepted matches leave the candidate pool
+    missing = .mysetdiff(missing, s$AM$Missing)
+    vics = .mysetdiff(vics, s$PM$Sample)
+    identifiedAM[names(s$identifiedAM)] = s$identifiedAM
+    identifiedPM[names(s$identifiedPM)] = s$identifiedPM
   }
-  
-  
+
+  # ---------------------------------------------------------------------------------------------
+  logHeader("AM-driven: Pairwise summaries", verbose, timer)
+
+  if(length(missing)) {
+    s = .amDrivenPairwise(dvi, threshold2, LRmat, strict = strict, ids = missing,
+                          identified = identifiedPM, omit = names(identifiedAM), skipped = skipped)
+    summariesAM = c(summariesAM, list(s))
+    if(verbose)
+      print(s)
+  }
+
   # ---------------------------------------------------------------------------------------------
   logHeader("PM-driven: Remaining victims", verbose, timer)
 
-  vics = names(dvi$pm)
-  nv = length(vics)
-  
-  if(verbose) {
-    if(nv == 0) cat("No remaining victims\n")
-    else cat(sprintf("%d remaining victim%s: %s\n", nv, if(nv == 1) "" else "s", toString(vics)))
-  }
-
-  if(nv > 0) {
-    s = .pmDrivenDVI(dvi, threshold2 = threshold2, LRmatrix = LRmat, origdvi = origdvi)
+  if(verbose)
+    cat("Remaining victims:", length(vics), "\n")
+  if(length(vics)) {
+    s = .pmDrivenDVI(dvi, threshold2, LRmat, strict = strict, ids = vics,
+                     identified = identifiedAM, omit = names(identifiedPM))
     summariesPM = c(summariesPM, list(s))
   }
 

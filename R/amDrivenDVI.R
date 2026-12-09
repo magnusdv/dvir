@@ -8,8 +8,11 @@
 #' Note: This function assumes that undisputed identifications have been
 #' removed. Strange outputs may occur otherwise.
 #'
+#' The AM table covers the selected families. For remaining PM samples,
+#' pairwise comparisons include eligible missing persons from all families.
+#'
 #' @param dvi A `dviData` object.
-#' @param fams A character; the names of families to consider. By default, all
+#' @param fams Names or indices of families to consider. By default, all
 #'   families. Special keywords: "simple" (all families with exactly 1 missing)
 #'   and "nonsimple" (all families with > 1 missing).
 #' @param threshold LR threshold for 'certain' match.
@@ -34,225 +37,251 @@ amDrivenDVI = function(dvi, fams = NULL, threshold = 1e4, threshold2 = max(1, th
                        verbose = TRUE) {
   dvi = consolidateDVI(dvi)
   
-  #if(verbose)
-  #  cat("AM-driven analysis\n")
-  
   if(!length(dvi$pm) || !length(dvi$missing))
     return(list(dviReduced = dvi, summary = NULL))
-  
-  if(is.null(fams))
-    famnames = names(dvi$am)
-  else if(identical(fams, "simple"))
-    famnames = getSimpleFams(dvi)
-  else if(identical(fams, "nonsimple"))
-    famnames = setdiff(names(dvi$am), getSimpleFams(dvi))
-  else
-    famnames = fams
 
-  # Number of missing in each fam
-  comp = getFamily(dvi, ids = dvi$missing)
-  nMiss = sapply(famnames, function(fam) sum(comp == fam))
-  names(nMiss) = famnames
-  
-  # Compute LR matrix once and for all
-  LRmat = pairwiseLR(dvi, check = FALSE, verbose = FALSE)$LRmatrix
-  
-  # List of summaries (to be combined below)
-  summariesAM = summariesPM = NULL
-  skipped = setNames(logical(length(famnames)), famnames)
-  
-  for(fam in famnames) {
-    
-    dvi1 = subsetDVI(dvi, am = fam, verbose = FALSE)
-    if(verbose)
-      cat(sprintf("Family %s: %d missing (%s)", fam, length(dvi1$missing), 
-                  toString(dvi1$missing)))
-    
-    if(nMiss[fam] == 1) {
-      s0 = .amDrivenPairwise(dvi1, threshold2 = threshold2, LRmatrix = LRmat)
-      s = list(AM = s0, PM = s0)
-    }
-    else {
-      s = .complexFamDVI(dvi1, threshold = threshold, threshold2 = threshold2,
-                         LRmatrix = LRmat, verbose = FALSE)
-      skipped[fam] = is.null(s$joint)
-    }
-   
-    summariesAM = c(summariesAM, list(s$AM))
-    summariesPM = c(summariesPM, list(s$PM))
-    if(verbose)
-      cat(" -->", if(is.null(s$AM)) "Inconclusive" else toString(unique(s$AM$Conclusion)), "\n")
+  # Select families and count their missing persons
+  nMiss = nMissFam(dvi)
+  if(identical(fams, "simple"))
+    nMiss = nMiss[nMiss == 1L]
+  else if(identical(fams, "nonsimple"))
+    nMiss = nMiss[nMiss > 1L]
+  else if(!is.null(fams)) {
+    nMiss = nMiss[fams]
+    if(anyNA(nMiss))
+      stop2("Unknown family: ", fams[is.na(nMiss)])
   }
-  
-  if(verbose) cat("\nAM-driven results:\n")
-  
-  summaryAM = formatSummary(summariesAM, "AM")
-  summaryPM = formatSummary(summariesPM, "PM")
-  
-  if(is.null(summaryAM)) {
-    if(verbose)
-      cat("No reduction of the dataset\n")
+  if(!any(nMiss > 0L)) {
+    if(verbose) cat("No reduction of the dataset\n")
     return(list(dviReduced = dvi, summary = NULL))
   }
-  
-  # Reduce DVI, but retain families for which joint analysis was skipped
-  analysed = summaryAM$Missing[!skipped[summaryAM$Family]]
-  remainMissing = setdiff(dvi$missing, analysed)
-  remainVics = setdiff(names(dvi$pm), summaryPM$Sample)
+
+  LRmat = pairwiseLR(dvi, check = FALSE, verbose = FALSE)$LRmatrix
+  summariesAM = summariesPM = list()
+  identifiedAM = identifiedPM = skipped = character()
+
+  # Analyse each complex family with the original set of samples
+  for(fam in names(nMiss)[nMiss > 1L]) {
+    dvi1 = subsetDVI(dvi, am = fam, verbose = FALSE)
+    if(verbose) cat(sprintf("Family %s: %d missing (%s)\n", fam, nMiss[fam], toString(dvi1$missing)))
+    s = .complexFamDVI(dvi1, threshold = threshold, LRmatrix = LRmat)
+    if(!is.null(s$reason)) {
+      skipped[fam] = s$reason
+      next
+    }
+    summariesAM = c(summariesAM, list(s$AM))
+    summariesPM = c(summariesPM, list(s$PM))
+    identifiedAM = c(identifiedAM, s$identifiedAM)
+    identifiedPM = c(identifiedPM, s$identifiedPM)
+  }
+
+  # Independent family analyses can identify the same sample
+  if(anyDuplicated(names(identifiedPM)))
+    identifiedPM = vapply(split(identifiedPM, names(identifiedPM)), toString, "")
+
+  # Simple and skipped families use the remaining pairwise candidates
+  simple = names(nMiss)[nMiss == 1L]
+  family = getFamily(dvi, dvi$missing)
+  ids = dvi$missing[family %in% c(simple, names(skipped))]
+  if(length(ids)) {
+    s = .amDrivenPairwise(dvi, threshold2, LRmat, identified = identifiedPM,
+                          omit = names(identifiedAM), skipped = skipped, ids = ids)
+    summariesAM = c(summariesAM, list(s))
+  }
+  summaryAM = formatSummary(summariesAM, "AM")
+
+  remainingPM = .mysetdiff(names(dvi$pm), names(identifiedPM))
+  if(length(remainingPM)) {
+    s = .pmDrivenDVI(dvi, threshold2, LRmat, identified = identifiedAM,
+                     omit = names(identifiedPM), ids = remainingPM)
+    summariesPM = c(summariesPM, list(s))
+  }
+  summaryPM = formatSummary(summariesPM, "PM")
+
+  # Reduce each simple family using its first best sample in the original matrix
+  simpleMP = dvi$missing[family %in% simple]
+  best = lapply(simpleMP, function(m) rownames(LRmat)[which.max(LRmat[, m])])
+  remainVics = .mysetdiff(remainingPM, unlist(best, use.names = FALSE))
+  analysed = summaryAM$Missing[summaryAM$Family %notin% names(skipped)]
+  remainMissing = .mysetdiff(dvi$missing, analysed)
+  dviRed = NULL
   if(length(remainMissing))
     dviRed = subsetDVI(dvi, pm = remainVics, missing = remainMissing, verbose = FALSE)
-  else
-    dviRed = NULL
-  
-  if(verbose)  {
+
+  if(verbose) {
+    print(summaryAM)
     nam = length(dviRed$am)
-    cat("Reduced dataset:", if(nam==1) "1 family remaining\n" else paste(nam, "families remaining\n"))
+    cat(sprintf("Reduced dataset: %d %s remaining\n", nam, if(nam == 1L) "family" else "families"))
   }
-  
-  # Handle victims with no match
-  if(length(remainVics)) {
-    summList = lapply(remainVics, function(id) {
-      maxLR = .safeMax(LRmat[id, ])
-      if(is.na(maxLR)) {
-        conclusion = "No match"
-        comment = "No remaining pairings"
-      }
-      else {
-        bestMatch = colnames(LRmat)[which.max(LRmat[id, ])]
-        conclusion = ifelse(maxLR > threshold, "Disputed", "No match")
-        comment = sprintf("Best: %s (LR=%.3g)", bestMatch, maxLR)
-      }
-      data.frame(Sample = id,  Conclusion = conclusion, Comment = comment, row.names = NULL)
-    })
-    summ = do.call(rbind, summList)
-    summaryPM = formatSummary(list(summaryPM, summ), "PM")
-  }
-  
+
   list(dviReduced = dviRed, summary = list(AM = summaryAM, PM = summaryPM))
 }
 
 
-# Summarise pairwise evidence for each missing person, independently of family structure
-.amDrivenPairwise = function(dvi, threshold2, LRmatrix = NULL) {
-  if(is.null(LRmatrix))
-    LRmatrix = pairwiseLR(dvi, check = FALSE, verbose = FALSE)$LRmatrix
+# Display tied IDs in matrix order
+.shortIDs = function(ids) {
+  if(!length(ids)) return(NA_character_)
+  if(length(ids) > 2L) ids = c(ids[1:2], "...")
+  paste(ids, collapse = "/")
+}
 
-  fam = getFamily(dvi, dvi$missing)
+# Summarise rows of an LR matrix, checking competitors in both directions
+.pairwiseSummary = function(LRmatrix, ids, threshold2, strict = FALSE, identified = NULL, omit = NULL) {
+  n = length(ids)
+  best = vector("list", n)
+  comment = rep("No available pairwise LRs", n)
+  jointNote = rep(NA_character_, n)
+  LR = rep(NA_real_, n)
+  concl = rep("Inconclusive", n)
+  rowIDs = rownames(LRmatrix)
+  colIDs = colnames(LRmatrix)
+  rows = match(ids, rowIDs)
 
-  # As in the PM-driven summary, retain competing LRs in the supplied matrix
-  summaries = lapply(dvi$missing, function(miss) {
-    lrs = if(is.null(LRmatrix)) numeric() else LRmatrix[, miss]
-    names(lrs) = rownames(LRmatrix)
-    maxLR = .safeMax(lrs, default = NA_real_)
-    bestMatch = if(is.na(maxLR)) NA_character_ else names(lrs)[which.max(lrs)]
+  # Jointly identified individuals are considered only for comments
+  active = which(rowIDs %notin% omit)
+  claimed = colIDs %in% names(identified)
+  available = which(!claimed)
+  claimed = which(claimed)
+  candidates = colIDs[available]
+  competing = function(x) if(strict) x > 1 else x >= threshold2
+  nShow = 3L
+  lrText = function(id, x, joint = NULL) {
+    k = seq_len(min(length(id), nShow))
+    txt = sprintf("%s (LR=%.2g)", id[k], x[k])
+    if(length(joint)) txt = paste(txt, joint[k])
+    if(length(id) > nShow) txt = c(txt, "...")
+    toString(txt)
+  }
 
-    # Significant candidates and runner-up(s), using the PM-driven threshold convention
-    high = lrs[!is.na(lrs) & lrs >= threshold2 - .Machine$double.eps]
-    rups = lrs[!is.na(lrs) & names(lrs) != bestMatch]
-
-    if(length(high) > 1) {
-      concl = "Disputed"
-      also = high[names(high) != bestMatch]
-      comment = paste("Also:", paste(sprintf("%s (LR=%.2g)", names(also), also), collapse = ", "))
-    }
-    else if(length(high) == 1) {
-      concl = "Probable"
-      ruptxt = if(length(rups)) sprintf("%s (LR=%.2g)", names(rups)[which.max(rups)], max(rups)) else "-"
-      comment = paste("Runner-up:", ruptxt)
-    }
-    else if(is.na(maxLR)) {
-      concl = "Inconclusive"
-      comment = "No available pairwise LRs"
-    }
-    else if(maxLR >= 1) {
-      concl = "Inconclusive"
-      comment = sprintf("Best: %s", bestMatch)
-    }
-    else {
-      concl = "No match"
-      comment = NA_character_
-    }
-
-    data.frame(Family = unname(fam[miss]), Missing = miss, Sample = bestMatch,
-               LR = maxLR, Conclusion = concl, Comment = comment, row.names = NULL)
+  # Keep enough competitors in each column to omit the focal row and show overflow
+  rivalsByCol = lapply(available, function(j) {
+    k = which(competing(LRmatrix[active, j]))
+    active[head(k, nShow + 2L)]
   })
-  do.call(rbind, summaries)
+  nRivals = lengths(rivalsByCol)
+
+  for(i in which(!is.na(rows))) {
+    r = rows[i]
+    hits = claimed[which(LRmatrix[r, claimed] >= threshold2)]
+    if(length(hits))
+      jointNote[i] = lrText(colIDs[hits], LRmatrix[r, hits], identified[colIDs[hits]])
+
+    # Find the best available LR, including values below threshold2
+    lrs = LRmatrix[r, available]
+    j = which.max(lrs)
+    if(!length(j))
+      next
+    comment[i] = NA_character_
+    LR[i] = lrs[j]
+    top = which(lrs == LR[i])
+    if(LR[i] > 1)
+      best[[i]] = candidates[top]
+    if(LR[i] < threshold2) {
+      if(LR[i] < 1) concl[i] = "No match"
+      next
+    }
+
+    # Check alternatives in this row and in the columns of all tied winners
+    tied = length(top) > 1L && competing(LR[i])
+    also = which(lrs < LR[i] & competing(lrs))
+    j = top[which.max(nRivals[top])]
+    rivals = rivalsByCol[[j]]
+    rivals = rivals[rivals != r]
+
+    if(!tied && !length(also) && !length(rivals)) {
+      concl[i] = "Probable"
+      lower = which(lrs < LR[i])
+      k = lower[which.max(lrs[lower])]
+      runner = if(length(k)) lrText(candidates[k], lrs[k]) else "-"
+      comment[i] = paste("Runner-up:", runner)
+      next
+    }
+
+    concl[i] = "Disputed"
+    txt = character()
+    if(tied) txt = "Equal best LRs"
+    if(length(also)) txt = c(txt, paste("Also:", lrText(candidates[also], lrs[also])))
+    if(length(rivals)) {
+      rival = lrText(rowIDs[rivals], LRmatrix[rivals, available[j]])
+      txt = c(txt, paste(candidates[j], "also matches", rival))
+    }
+    comment[i] = paste(txt, collapse = ". ")
+  }
+
+  i = which(!is.na(jointNote))
+  comment[i] = ifelse(is.na(comment[i]), jointNote[i], paste(comment[i], jointNote[i], sep = ". "))
+  data.frame(ID = as.character(ids), Best = I(best), LR = LR, Conclusion = concl,
+             Comment = comment, row.names = NULL)
 }
 
 
-.complexFamDVI = function(dvi1, threshold = 1e4, threshold2 = max(1, threshold/10),
-                          LRmatrix = NULL, joint = TRUE, verbose = FALSE, progress = FALSE, ...) {
-  
-  verbose = if(isTRUE(verbose)) c("input", "status", "details") else if(isFALSE(verbose)) character(0) else verbose
-  show = function(type, expr) {if(type %in% verbose) force(expr)}
-  
-  origDvi = dvi1
-  summAM = summPM = list()
-  
-  # Joint analysis can be skipped deliberately, or if no samples remain or the grid is too large
-  j = if(joint && length(dvi1$pm))
-    tryCatch(dviJoint(dvi1, verbose = verbose, progress = progress, ...),
-             dviMaxAssign = identity)
+.amDrivenPairwise = function(dvi, threshold2, LRmatrix, strict = FALSE, identified = NULL,
+                             omit = NULL, skipped = NULL, ids = dvi$missing) {
+  s = .pairwiseSummary(t.default(LRmatrix), ids, threshold2, strict, identified, omit)
+  fam = unname(getFamily(dvi, ids))
 
-  if(is.null(j) || inherits(j, "dviMaxAssign")) {
-    reason = if(!joint) "Joint analysis skipped" else if(is.null(j))
-      "Joint analysis skipped: No remaining samples" else
-        sprintf("Joint analysis skipped: >%.0f assignments", j$maxAssign)
-    msg = if(inherits(j, "dviMaxAssign")) paste("SKIPPED:", conditionMessage(j)) else reason
-    show("status", cat(sprintf("Family %s: %s\n", names(dvi1$am), msg)))
-  
-    # Pairwise results are independent suggestions, not joint identifications
-    s = .amDrivenPairwise(dvi1, threshold2 = threshold2, LRmatrix = LRmatrix)
-    s$Sample[s$Conclusion %in% c("Inconclusive", "No match")] = NA_character_
-    s$Comment = paste0(ifelse(is.na(s$Comment), "", paste0(s$Comment, ". ")), reason)
-    return(list(AM = s, PM = NULL, joint = NULL))
-  }
-  
-  j0 = j # store for output
-  
-  # Pairwise matrix (usually precomputed)
-  if(is.null(LRmatrix))
-    LRmatrix = pairwiseLR(dvi1, check = FALSE, verbose = FALSE)$LRmatrix
-  
-  # Pairwise GLR
-  pairGLR = pairwiseGLR(dvi1, jointTable = j, LRmatrix = LRmatrix, threshold = threshold)
-
-  # If any significant GLRs, add to summaries and reduce  
-  if(!is.null(s <- pairGLR$summary)) {
-    
-    show("details", {cat("\nPairwise GLR:\n"); print(s)})
-    
-    summAM = c(summAM, list(s))
-    summPM = c(summPM, list(s))
-    dvi1 = pairGLR$dviReduced
-    j = j[, !names(j) %in% c(s$Sample, s$Missing), drop = FALSE] # If empty dvi: Only loglik column
-  } 
-  
-  # Symmetric GLR
-  symGLR = symmetricGLR(dvi1, jointTable = j, LRmatrix = LRmatrix, threshold = threshold, verbose = verbose)
-  if(!is.null(s <- symGLR)) {
-    summAM = c(summAM, list(s$AM))
-    summPM = c(summPM, list(s$PM))
+  # Append the reason for skipping joint analysis in the affected families
+  i = which(fam %in% names(skipped))
+  if(length(i)) {
+    reason = skipped[fam[i]]
+    s$Comment[i] = ifelse(is.na(s$Comment[i]), reason, paste(s$Comment[i], reason, sep = ". "))
   }
 
-  summaryAM = formatSummary(summAM, "AM", dvi = origDvi)
-  summaryPM = formatSummary(summPM, "PM")  # don't fill
+  data.frame(Family = fam, Missing = s$ID, Sample = vapply(s$Best, .shortIDs, ""),
+             s[c("LR", "Conclusion", "Comment")], row.names = NULL)
+}
 
-  # Inconclusive: add best GLR
-  inconc = is.na(summaryAM$GLR)
-  if(any(inconc)) {
-    GLRmatrix = pairGLR$GLRmatrix
-    summaryAM$GLR[inconc] = apply(GLRmatrix[, inconc, drop = FALSE], 2, .safeMax)
-    summaryAM$Conclusion[inconc] = "Inconclusive"
-    
-    # Also add best LR for each missing
-    miss = summaryAM$Missing[inconc]
-    best = apply(LRmatrix[, miss, drop = FALSE], 2, .safeMax)
-    summaryAM$LR[inconc] = best
+
+.complexFamDVI = function(dvi1, threshold = 1e4, LRmatrix = NULL, maxAssign = 1e5,
+                          verbose = FALSE, progress = FALSE, ...) {
+  vics = names(dvi1$pm)
+  if(!length(vics))
+    return(list(reason = "Joint analysis skipped: No remaining samples"))
+
+  joint = tryCatch(dviJoint(dvi1, maxAssign = maxAssign, verbose = verbose, progress = progress, ...),
+                   dviMaxAssign = identity)
+  if(inherits(joint, "dviMaxAssign"))
+    return(list(reason = sprintf("Joint analysis skipped: >%.0f assignments", maxAssign)))
+
+  # Find individual GLR matches, then look for symmetry in the remaining assignments
+  LRmatrix = LRmatrix %||% pairwiseLR(dvi1, verbose = FALSE)$LRmatrix
+  p = pairwiseGLR(dvi1, jointTable = joint, LRmatrix = LRmatrix, threshold = threshold)
+  s = p$summary
+  j = joint
+  if(!is.null(s)) {
+    if(isTRUE(verbose) || "details" %in% verbose)
+      print(s)
+    j = j[, names(j) %notin% c(s$Sample, s$Missing), drop = FALSE]
+  }
+  sym = symmetricGLR(p$dviReduced, jointTable = j, LRmatrix = LRmatrix,
+                     threshold = threshold, verbose = verbose)
+
+  # Record accepted matches before filling the remaining AM rows
+  identifiedAM = c(setNames(sprintf("identified as %s", s$Sample), s$Missing),
+                   setNames(sprintf("in symmetric match with %s", sym$AM$Sample), sym$AM$Missing))
+  identifiedPM = c(setNames(sprintf("identified as %s", s$Missing), s$Sample),
+                   setNames(sprintf("in symmetric match with %s", sym$PM$Missing), sym$PM$Sample))
+  am = formatSummary(list(s, sym$AM), "AM", dvi = dvi1)
+  pm = formatSummary(list(s, sym$PM), "PM")
+
+  # For inconclusive results, the best LR and GLR can occur for different samples
+  for(i in which(is.na(am$Conclusion))) {
+    m = am$Missing[i]
+    lr = LRmatrix[vics, m]
+    glr = p$GLRmatrix[vics, m]
+    am$Conclusion[i] = "Inconclusive"
+    am$LR[i] = .safeMax(lr)
+    am$GLR[i] = .safeMax(glr)
+    if(!isTRUE(am$LR[i] > 1))
+      next
+    best = vics[which(lr == am$LR[i])]
+    am$Sample[i] = .shortIDs(best)
+    bestGLR = vics[which(glr == am$GLR[i])]
+    if(length(bestGLR) && !.mysetequal(best, bestGLR))
+      am$Comment[i] = paste("Best GLR:", .shortIDs(bestGLR))
   }
 
-  # Return summaries for this family
-  list(AM = summaryAM, PM = summaryPM, joint = j0)
+  list(AM = am, PM = pm, joint = joint, identifiedAM = identifiedAM, identifiedPM = identifiedPM)
 }
 
 #' @importFrom verbalisr verbalise
@@ -349,71 +378,13 @@ symmetricGLR = function(dvi, jointTable = NULL, LRmatrix = NULL, threshold = 1e4
 }
 
 
-.pmDrivenDVI = function(dvi, threshold2, LRmatrix = NULL, origdvi = dvi) {
-  
-  vics = names(dvi$pm)
-  nv = length(vics)
-  
-  if(is.null(LRmatrix))
-    LRmatrix = pairwiseLR(dvi, check = FALSE, verbose = FALSE)$LRmatrix
-  
-  # Note: If LRmatrix is supplied, do not subset it to the current dvi. 
-  # Remaining PMs at this stage are normally disputed, and we want the full comparison.
-  
-  famMap = getFamily(origdvi, colnames(LRmatrix))
-  fam = character(nv)
-  miss = character(nv)
-  LR = numeric(nv)
-  concl = character(nv)
-  comment = character(nv)
-  
-  for(i in seq_len(nv)) {
-    v = vics[i]
-    lrs = LRmatrix[v, ]
-    names(lrs) = colnames(LRmatrix)
+.pmDrivenDVI = function(dvi, threshold2, LRmatrix, strict = FALSE, identified = NULL,
+                        omit = NULL, ids = names(dvi$pm)) {
+  s = .pairwiseSummary(LRmatrix, ids, threshold2, strict, identified, omit)
 
-    # Max LR and the corresponding missing (first of, if several)
-    maxLR = .safeMax(lrs)
-    if(is.na(maxLR))
-      stop2("Something is wrong: No LRs for victim ", v)
-    bestMatch = names(lrs)[which.max(lrs)]
-    
-    # All LRs exceeding threshold
-    high = lrs[!is.na(lrs) & lrs >= threshold2 - .Machine$double.eps]
-  
-    # Runners-up
-    rups = lrs[!is.na(lrs) & names(lrs) != bestMatch]
-    
-    LR[i] = maxLR
-    
-    if(length(high) > 1) {
-      fam[i] = famMap[bestMatch]
-      miss[i] = bestMatch
-      concl[i] = "Disputed"
-      also = high[names(high) != bestMatch]
-      comment[i] = paste("Also:", paste(sprintf("%s (LR=%.2g)", names(also), also), collapse = ", "))
-    }
-    else if(length(high) == 1) {
-      fam[i] = famMap[bestMatch]
-      miss[i] = bestMatch
-      concl[i] = "Probable"
-      if(length(rups) > 0) 
-        ruptxt = sprintf("%s (LR=%.2g)", names(rups)[which.max(rups)], max(rups))
-      else 
-        ruptxt = "-"
-      comment[i] = paste("Runner-up:", ruptxt)
-    }
-    else if(maxLR >= 1) {
-      concl[i] =  "Inconclusive"
-      comment[i] = sprintf("Best: %s", bestMatch)
-    }
-    else {
-      concl[i] = "No match"
-      comment[i] = NA
-    }
-  }
-  
-  # Summary
-  data.frame(Sample = vics, Family = fam, Missing = miss, LR = LR, 
-             Conclusion = concl, Comment = comment, row.names = NULL)
+  # Look up families before formatting tied missing-person IDs
+  fam = getFamily(dvi, colnames(LRmatrix))
+  families = vapply(s$Best, function(x) .shortIDs(unique.default(fam[x])), "")
+  data.frame(Sample = s$ID, Family = families, Missing = vapply(s$Best, .shortIDs, ""),
+             s[c("LR", "Conclusion", "Comment")], row.names = NULL)
 }
