@@ -32,8 +32,8 @@ number of incompatible markers exceeds this.}
 
 \item{ignoreSex}{A logical, by default FALSE.}
 
-\item{strict}{A logical passed onto \code{\link[=findUndisputed]{findUndisputed()}}, affecting the definition of
-being undisputed. Default: FALSE.}
+\item{strict}{A logical affecting the definition of undisputed and probable matches.
+See \code{\link[=findUndisputed]{findUndisputed()}}. Default: FALSE.}
 
 \item{limit}{A number passed onto \code{\link[=findUndisputed]{findUndisputed()}}; only pairwise LR values above
 this are considered.}
@@ -55,8 +55,14 @@ tables when \code{detailedOutput = TRUE}.}
 \value{
 A list of data frames \code{AM} and \code{PM} summarising the results,
 including any previously fixed identifications in \code{dvi$identifications}.
+Missing persons who become nonidentifiable during reduction are marked
+\verb{Nonidentifiable*}. PM samples removed in a nonidentifiability check are
+marked \code{Excluded}, with comment 'No identifiable candidates'.
 If joint analysis is skipped, complex-family AM results contain pairwise LR
 summaries, with the reason for skipping given in the Comment column.
+Pairwise summaries name the best candidate when its LR exceeds 1. Ties are
+separated by a slash, with \verb{/...} after the first two IDs if more are tied.
+On inconclusive joint AM rows, Sample refers to the best pairwise LR.
 If \code{detailedOutput = TRUE}, the output also includes:
 \itemize{
 \item \code{LRmatrix}: the LR matrix from the first call to \code{findUndisputed()}
@@ -83,12 +89,13 @@ The function roughly implements the following workflow:
 \item \strong{Iterative reduction} (repeat until stable)
 \itemize{
 \item Excluded individuals and pairings: \code{\link[=findExcluded]{findExcluded()}}
+\item Newly nonidentifiable missing persons: \code{\link[=findNonidentifiable]{findNonidentifiable()}}
 \item Undisputed matches from pairwise LRs: \code{\link[=findUndisputed]{findUndisputed()}}
 }
 \item \strong{AM-driven analysis}: \code{\link[=amDrivenDVI]{amDrivenDVI()}}
 \itemize{
-\item Simple families (1 missing): Summarise conflicting results
-\item Complex families (>1 missing): Joint analysis + GLR, or pairwise summaries if skipped
+\item Complex families (>1 missing): Joint analysis and GLRs, unless skipped
+\item Simple and skipped families: Summarise the remaining pairwise LRs
 }
 \item \strong{PM-driven analysis}
 \itemize{

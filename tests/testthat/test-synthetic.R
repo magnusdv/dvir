@@ -91,3 +91,46 @@ test_that("successive manual identifications retain only analysis fields", {
   expect_equal(b$dviReduced$identifications, rbind(a$summary, b$summary))
   expect_equal(names(b$dviReduced$pm), "V2")
 })
+
+
+test_that("Initial nonidentifiability accounts for removed PM samples", {
+  afr = c("1" = 0.1, "2" = 0.9)
+  pm = singletons(c("V1", "V2"), sex = 1:2) |>
+    addMarker(V1 = "1/1", V2 = "1/1", afreq = afr, name = "m")
+  am1 = nuclearPed(father = "fa", mother = "mo", children = "M1", sex = 1) |>
+    addMarker(geno = c("1/2", "1/2", NA), afreq = afr, name = "m")
+  am2 = singleton("M2", sex = 2) |> addMarker(afreq = afr, name = "m")
+  dvi = dviData(pm, list(F1 = am1, F2 = am2), c("M1", "M2"))
+
+  res = dviSolve(dvi, threshold = 10, verbose = FALSE)
+  expect_equal(res$AM$Conclusion, c("Undisputed", "Nonidentifiable"))
+  expect_equal(res$AM$Comment[2], "No references in family")
+  expect_equal(res$PM$Conclusion, c("Undisputed", "Excluded"))
+  expect_equal(res$PM$Comment[2], "No identifiable candidates")
+})
+
+test_that("Excluding a child can make the missing mother nonidentifiable", {
+  afr = c("1" = 0.01, "2" = 0.99)
+  am = nuclearPed(father = "Father", mother = "Mother", children = "Child", sex = 1) |>
+    addMarker(geno = c("1/1", NA, NA), afreq = afr, name = "m")
+  pm = singletons(c("V1", "V2"), sex = 1:2) |>
+    addMarker(V1 = "2/2", V2 = "1/1", afreq = afr, name = "m")
+  dvi = dviData(pm, am, c("Mother", "Child"))
+  expect_length(findNonidentifiable(dvi)$nonidentifiable, 0)
+
+  res = dviSolve(dvi, maxIncomp = 0, detailedOutput = TRUE, verbose = FALSE)
+  expect_equal(res$AM$Missing, c("Child", "Mother"))
+  expect_equal(res$AM$Conclusion, c("Excluded", "Nonidentifiable*"))
+  expect_equal(res$AM$Comment, c("1+ inconsistencies", "After excluding Child"))
+  expect_equal(res$PM$Conclusion, c("Excluded", "Excluded"))
+  expect_equal(res$PM$Comment, c("1+ inconsistencies", "No identifiable candidates"))
+  expect_null(res$LRmatrix)
+
+  # Identification of the child adds reference data instead
+  pm = singletons(c("V1", "V2"), sex = 1:2) |>
+    addMarker(V1 = "1/1", V2 = "1/1", afreq = afr, name = "m")
+  dvi = dviData(pm, am, c("Mother", "Child"))
+  res = dviSolve(dvi, threshold = 10, maxIncomp = 0, verbose = FALSE)
+  expect_equal(res$AM$Conclusion, rep("Undisputed", 2))
+  expect_equal(res$AM$Sample, c("V1", "V2"))
+})

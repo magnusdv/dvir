@@ -14,6 +14,7 @@
 #'
 #' - **Iterative reduction** (repeat until stable)
 #'   - Excluded individuals and pairings: [findExcluded()]
+#'   - Newly nonidentifiable missing persons: [findNonidentifiable()]
 #'   - Undisputed matches from pairwise LRs: [findUndisputed()]
 #'
 #' - **AM-driven analysis**: [amDrivenDVI()]
@@ -48,6 +49,9 @@
 #'
 #' @return A list of data frames `AM` and `PM` summarising the results,
 #'   including any previously fixed identifications in `dvi$identifications`.
+#'   Missing persons who become nonidentifiable during reduction are marked
+#'   `Nonidentifiable*`. PM samples removed in a nonidentifiability check are
+#'   marked `Excluded`, with comment 'No identifiable candidates'.
 #'   If joint analysis is skipped, complex-family AM results contain pairwise LR
 #'   summaries, with the reason for skipping given in the Comment column.
 #'   Pairwise summaries name the best candidate when its LR exceeds 1. Ties are
@@ -96,30 +100,26 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
   
   # ---------------------------------------------------------------------------------------------
   logHeader("Nonidentifiable MPs", verbose, timer)
-  
+
   non = findNonidentifiable(dvi)
-  dvi = non$dviReduced
   summariesAM = c(summariesAM, list(non$summary))
+  nonPM = .mysetdiff(names(dvi$pm), names(non$dviReduced$pm))
+  sPM = if(length(nonPM)) data.frame(Sample = nonPM, Conclusion = "Excluded",
+                                    Comment = "No identifiable candidates")
+  summariesPM = c(summariesPM, list(sPM))
+  dvi = non$dviReduced
   if(verbose)
-    printSummary(non$summary, nulltext = "None")
-  
+    printSummary(list(AM = non$summary, PM = sPM), nulltext = "None")
+
+  # Repeat exclusions, nonidentifiability and undisputed matches until stable
   iter = 0
-
-  # Loop until no change: excl, undisp, excl, ...
   while(TRUE) {
-    
     iter = iter + 1
-    
-    # ---------------------------------------------------------------------------------------------
-    logHeader("Exclusions, iteration" |> paste(iter), verbose, timer)
-
+    logHeader(paste("Exclusions, iteration", iter), verbose, timer)
     excl = findExcluded(dvi, maxIncomp = maxIncomp, verbose = debug)
-
-    # Store first exclusion matrix
     if(iter == 1)
       EXCLmat1 = excl$exclusionMatrix
-    
-    # Break loop if no change - but not in first iter!
+
     if(dviEqual(excl$dviReduced, dvi)) {
       if(verbose) cat("No exclusions", if(iter > 1) "; breaking loop", "\n", sep = "")
       if(iter > 1)
@@ -129,70 +129,78 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
       s = excl$summary
       summariesAM = c(summariesAM, list(s$AM))
       summariesPM = c(summariesPM, list(s$PM))
-      
       if(verbose) {
         removedPrs = removedPairings(excl$dviReduced, dvi)
         printSummary(s, addNewline = removedPrs > 0)
-        
         if(removedPrs)
           cat(sprintf("Excluded %s\n", pluralise("individual pairing", removedPrs)))
       }
       dvi = excl$dviReduced
     }
-    
-    # ---------------------------------------------------------------------------------------------
-    logHeader("Undisputed, iteration" |> paste(iter), verbose, timer)
-    
-    und = findUndisputed(dvi, threshold = threshold, strict = strict, limit = limit, 
+
+    # Excluded MPs may have been the only link to reference individuals
+    if(length(excl$excluded$missing) && length(dvi$missing)) {
+      non = findNonidentifiable(dvi)
+      if(length(non$nonidentifiable)) {
+        s = non$summary
+        byFam = split(excl$summary$AM$Missing, excl$summary$AM$Family)
+        exclText = vapply(byFam, function(x) toString(c(head(x, 2), if(length(x) > 2) "...")), "")
+        s$Conclusion = "Nonidentifiable*"
+        s$Comment = paste("After excluding", exclText[s$Family])
+        summariesAM = c(summariesAM, list(s))
+        nonPM = .mysetdiff(names(dvi$pm), names(non$dviReduced$pm))
+        sPM = if(length(nonPM)) data.frame(Sample = nonPM, Conclusion = "Excluded",
+                                          Comment = "No identifiable candidates")
+        summariesPM = c(summariesPM, list(sPM))
+        dvi = non$dviReduced
+        logHeader(paste("Nonidentifiable MPs, iteration", iter), verbose, timer)
+        if(verbose)
+          printSummary(list(AM = s, PM = sPM))
+      }
+    }
+
+    logHeader(paste("Undisputed, iteration", iter), verbose, timer)
+    und = findUndisputed(dvi, threshold = threshold, strict = strict, limit = limit,
                          keepLRmatrs = (iter == 1), verbose = debug)
 
-    # Store first LR matrix
+    # Store first and most recent LR matrices
+    LRmat = und$LRmatrix
     if(iter == 1) {
-      LRmat1 = und$LRmatrix[[1]]
-      LRmat = und$LRmatrix[[length(und$LRmatrix)]]
+      LRmat1 = LRmat[[1]]
+      LRmat = if(length(LRmat)) LRmat[[length(LRmat)]] else NULL
     }
-    else 
-      LRmat = und$LRmatrix
-    
     if(dviEqual(und$dviReduced, dvi)) {
       if(verbose) cat("No change; breaking loop\n")
       break
     }
-    else {
-      s = und$summary
-      summariesAM = c(summariesAM, list(s))
-      summariesPM = c(summariesPM, list(s))
-      
-      if(verbose) {
-        removedPrs = removedPairings(und$dviReduced, dvi)
-        printSummary(s, addNewline = removedPrs > 0)
-        if(removedPrs) {
-          a = pluralise("pairing", removedPrs)
-          if(limit == 0) 
-            cat(sprintf("Removed %s with LR = 0\n", a))
-          else 
-            cat(sprintf("Removed %s with LR < %g (`limit`)\n", a, limit))
-        }
+    s = und$summary
+    summariesAM = c(summariesAM, list(s))
+    summariesPM = c(summariesPM, list(s))
+    if(verbose) {
+      removedPrs = removedPairings(und$dviReduced, dvi)
+      printSummary(s, addNewline = removedPrs > 0)
+      if(removedPrs) {
+        a = pluralise("pairing", removedPrs)
+        txt = if(limit == 0) "LR = 0" else sprintf("LR < %g (`limit`)", limit)
+        cat(sprintf("Removed %s with %s\n", a, txt))
       }
-      dvi = und$dviReduced
     }
+    dvi = und$dviReduced
   }
 
-  
-  # ---------------------------------------------------------------------------------------------
-  logHeader("AM-driven: Complex families", verbose, timer)
-
-  nMiss = nMissFam(dvi)
-  complexFams = names(nMiss[nMiss > 1])
+  # The last reduction may have removed IDs after the LR matrix was computed
   missing = dvi$missing
   vics = names(dvi$pm)
-
-  # The last reduction may have removed IDs after the LR matrix was computed
   if(is.null(LRmat))
     LRmat = matrix(NA_real_, length(vics), length(missing), dimnames = list(vics, missing))
   else if(length(vics) != nrow(LRmat) || length(missing) != ncol(LRmat))
     LRmat = LRmat[vics, missing, drop = FALSE]
 
+  # ---------------------------------------------------------------------------------------------
+  logHeader("AM-driven: Complex families", verbose, timer)
+
+  nMiss = nMissFam(dvi)
+  complexFams = names(nMiss[nMiss > 1])
   jointTabs = list()
   identifiedAM = identifiedPM = skipped = character()
   if(verbose)
