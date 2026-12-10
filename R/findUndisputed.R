@@ -176,7 +176,7 @@ findUndisputed = function(dvi, pairings = NULL, ignoreSex = FALSE,
   if(nrow(summary)) {
     summary$Sample = names(RES)
     summary$Family = comp[summary$Missing]
-    summary$Conclusion = ifelse(isExcl, "Excluded", "Undisputed")
+    summary$Conclusion = ifelse(isExcl, "Excluded*", "Undisputed")
     summary$Comment = ifelse(isExcl, "No compatible pairings", step)
     summary = summary[c("Family", "Missing", "Sample", "LR", "Conclusion", "Comment")]
     rownames(summary) = NULL

@@ -43,7 +43,8 @@ all victim samples
 \item \code{dviReduced}: A reduced version of \code{dvi}, where the excluded elements
 are removed, and the pairings are updated.
 \item \code{summary}: A list of data frames \code{PM} and \code{AM}, summarising the excluded
-individuals.
+individuals. \verb{Excluded*} indicates absence of compatible pairings rather
+than genetic inconsistencies.
 }
 }
 \description{
