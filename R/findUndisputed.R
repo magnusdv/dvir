@@ -1,27 +1,26 @@
 #' Undisputed identifications in a DVI problem
 #'
-#' This function uses the pairwise LR matrix to find *undisputed* matches
-#' between victims and missing individuals. An identification \eqn{V_i = M_j} is
-#' called undisputed, relative to a threshold T, if the corresponding likelihood
-#' ratio \eqn{LR_{i,j} \geq T} AND \eqn{LR_{i,j}} is at least T times greater
-#' than all other pairwise LRs involving \eqn{V_i} or \eqn{M_j}.
+#' This function uses the pairwise LR matrix to find *undisputed* matches between victims
+#' and missing individuals. An identification \eqn{V_i = M_j} is called undisputed,
+#' relative to a threshold T, if the corresponding likelihood ratio \eqn{LR_{i,j} \geq T}
+#' AND \eqn{LR_{i,j}} is at least T times greater than all other pairwise LRs involving
+#' \eqn{V_i} or \eqn{M_j}.
 #'
-#' If the parameter `strict` is set to TRUE, the last criterion is replaced with
-#' the stronger requirement that all other pairwise LRs involving \eqn{V_i} or
-#' \eqn{M_j} must be at most 1.
+#' If the parameter `strict` is set to TRUE, the last criterion is replaced with the
+#' stronger requirement that all other pairwise LRs involving \eqn{V_i} or \eqn{M_j} must
+#' be at most 1.
 #'
 #' @param dvi A `dviData` object, typically created with [dviData()].
 #' @param pairings A list of possible pairings for each victim. If NULL, all
 #'   sex-consistent pairings are used.
 #' @param ignoreSex A logical.
-#' @param threshold A non-negative number. If no pairwise LR exceed this, the
-#'   iteration stops.
-#' @param strict A logical affecting the definition of being undisputed (see
-#'   Details). Default: FALSE.
-#' @param limit A positive number. Only pairwise LR values above this are
-#'   considered.
-#' @param nkeep An integer, or NULL. If given, only the `nkeep` most likely
-#'   pairings are kept for each victim.
+#' @param threshold A non-negative number. If no pairwise LR exceed this, the iteration
+#'   stops.
+#' @param strict A logical affecting the definition of being undisputed (see Details).
+#'   Default: FALSE.
+#' @param limit A positive number. Only pairwise LR values above this are considered.
+#' @param nkeep An integer, or NULL. If given, only the `nkeep` most likely pairings are
+#'   kept for each victim.
 #' @param numCores Deprecated and ignored.
 #' @param keepLRmatrs A logical; for internal purposes. Default: FALSE.
 #' @param verbose A logical. Default: TRUE.
@@ -31,10 +30,11 @@
 #' @return A list with the following entries:
 #'
 #'  * `dviReduced`: A reduced version of `dvi`, where undisputed
-#'   victims/missing persons are removed, and data from undisputed victims
-#'   inserted into the reference data.
+#'   victims/missing persons are removed, and data from undisputed victims inserted into
+#'   the reference data.
 #'
-#'  * `summary`: A data frame summarising the undisputed matches.
+#'  * `summary`: A data frame summarising the undisputed matches. Victims without
+#'   remaining pairings are marked `Excluded*`.
 #'
 #'  * `LRmatrix`: Output from `pairwiseLR()` applied to
 #'   the reduced problem.
@@ -43,12 +43,12 @@
 #'
 #' \donttest{
 #' u1 = findUndisputed(planecrash, verbose = FALSE)
-#' u1$summary 
-#' 
+#' u1$summary
+#'
 #' # With `strict = TRUE`, the match M3 = V2 goes away
 #' u2 = findUndisputed(planecrash, strict = TRUE, verbose = FALSE)
 #' u2$summary
-#' 
+#'
 #' # Reason: M3 has LR > 1 also against V7
 #' u2$LRmatrix[, "M3"] |> round(2)
 #' }
@@ -171,7 +171,7 @@ findUndisputed = function(dvi, pairings = NULL, ignoreSex = FALSE,
   
   summary = do.call(rbind.data.frame, RES)
   isExcl = is.na(summary$Missing)
-  step = paste("Step", summary$Step)
+  step = paste0("Step ", summary$Step, if(strict) " (strict)" else "")
   
   if(nrow(summary)) {
     summary$Sample = names(RES)
