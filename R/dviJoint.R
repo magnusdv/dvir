@@ -108,6 +108,8 @@ dviJoint = function(dvi, assignments = NULL, ignoreSex = FALSE, disableMutations
                                 nAss$size, maxAssign),
                         class = "dviMaxAssign", maxAssign = maxAssign))
   
+  show("status", cat(sprintf("Number of assignments: %g (%s)\n", nAss$size, nAss$type)))
+  
   if(nAss$size == 0)
     stop2("No assignments")
   
