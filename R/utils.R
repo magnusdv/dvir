@@ -136,4 +136,13 @@ undisputedEntries = function(M, threshold, strict = TRUE) {
   highIdx[isUndisp, , drop = FALSE]
 }
 
+# Natural sorting keys
+.naturalKey = function(x) {
+  m = gregexpr("[0-9]+", x)
+  nums = regmatches(x, m)
+  width = max(0L, nchar(unlist(nums, use.names = FALSE)))
+  regmatches(x, m) = lapply(nums, function(n)
+    paste0(strrep("0", width - nchar(n)), n, recycle0 = TRUE))
+  x
+}
 

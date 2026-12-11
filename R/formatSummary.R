@@ -2,8 +2,7 @@
 #'
 #' Combines and harmonises summary tables from different DVI analyses
 #'
-#' The default column order is controlled by `orientation`, which the following
-#' effect:
+#' The default column order is controlled by `orientation`, which the following effect:
 #'
 #' * `AM`:
 #'     - Column order: `Family`, `Missing`, `Sample`, `LR`, `GLR`, `Conclusion`, `Comment`
@@ -16,10 +15,11 @@
 #'
 #' @param dfs A list of data frames.
 #' @param orientation Either "AM" or "PM", controlling column order and sorting.
-#' @param columns A (optional) character vector with column names in the wanted
-#'   order.
-#' @param dvi A `dviData` object used for sorting. Note that if given, this must
-#'   contain all victims and families.
+#' @param columns A (optional) character vector with column names in the wanted order.
+#' @param dvi A `dviData` object used for sorting. Note that if given, this must contain
+#'   all victims and families.
+#' @param sort A logical. If TRUE, use natural sorting of family and individual IDs.
+#'   Otherwise, retain the dataset order.
 #'
 #' @return A data frame.
 #'
@@ -34,7 +34,8 @@
 #' formatSummary(list(u$summary, a$summary$PM), orientation = "PM", dvi = planecrash)
 #'
 #' @export
-formatSummary = function(dfs, orientation = c("AM", "PM"), columns = NULL, dvi = NULL) {
+formatSummary = function(dfs, orientation = c("AM", "PM"), columns = NULL, dvi = NULL, 
+                         sort = FALSE) {
   
   centr = match.arg(orientation)
   
@@ -86,10 +87,23 @@ formatSummary = function(dfs, orientation = c("AM", "PM"), columns = NULL, dvi =
       final = merge(fullDf, final, all = TRUE, sort = FALSE)
   }
 
-  # Sort fixed and computed identifications together, using their actual IDs.
+  # Sort 
   if(!is.null(final)) {
-    orderBy = switch(centr, AM = c("Family", "Missing"), PM = "Sample")
-    final = final[do.call(order, final[orderBy]), , drop = FALSE]
+    if(sort) {
+      orderBy = switch(centr, AM = c("Family", "Missing"), PM = "Sample")
+      ord = do.call(order, lapply(final[orderBy], .naturalKey))
+      final = final[ord, , drop = FALSE]
+    }
+    else if(!is.null(dvi)) {
+      if(centr == "AM") {
+        famOrder = unique.default(c(names(dvi$am), final$Family))
+        ord = order(match(final$Family, famOrder), match(final$Missing, dvi$missing))
+      }
+      else
+        ord = order(match(final$Sample, names(dvi$pm)))
+  
+      final = final[ord, , drop = FALSE]
+    }
     rownames(final) = NULL
   }
 
