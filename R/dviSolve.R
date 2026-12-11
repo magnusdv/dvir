@@ -103,8 +103,8 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
     cat("Ok\n")
 
   if(!length(dvi$pm) || !length(dvi$missing)) {
-    res = list(AM = formatSummary(summariesAM, "AM", dvi = origdvi),
-               PM = formatSummary(summariesPM, "PM", dvi = origdvi))
+    res = list(AM = formatSummary(summariesAM, "AM", dvi = origdvi, sort = sort),
+               PM = formatSummary(summariesPM, "PM", dvi = origdvi, sort = sort))
     if(detailedOutput) {
       res$LRmatrix = res$exclusionMatrix = NULL
       res$jointTables = list()
@@ -118,8 +118,8 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
   non = findNonidentifiable(dvi)
   summariesAM = c(summariesAM, list(non$summary))
   nonPM = .mysetdiff(names(dvi$pm), names(non$dviReduced$pm))
-  sPM = if(length(nonPM)) data.frame(Sample = nonPM, Conclusion = "Excluded",
-                                    Comment = "No identifiable candidates")
+  sPM = if(length(nonPM)) data.frame(Sample = nonPM, Conclusion = "Excluded*",
+                                    Comment = "No compatible pairings")
   summariesPM = c(summariesPM, list(sPM))
   dvi = non$dviReduced
   if(verbose)
@@ -157,14 +157,14 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
       non = findNonidentifiable(dvi)
       if(length(non$nonidentifiable)) {
         s = non$summary
-        byFam = split(excl$summary$AM$Missing, excl$summary$AM$Family)
+        byFam = split.default(excl$summary$AM$Missing, excl$summary$AM$Family)
         exclText = vapply(byFam, function(x) toString(c(head(x, 2), if(length(x) > 2) "...")), "")
         s$Conclusion = "Nonidentifiable*"
         s$Comment = paste("After excluding", exclText[s$Family])
         summariesAM = c(summariesAM, list(s))
         nonPM = .mysetdiff(names(dvi$pm), names(non$dviReduced$pm))
-        sPM = if(length(nonPM)) data.frame(Sample = nonPM, Conclusion = "Excluded",
-                                          Comment = "No identifiable candidates")
+        sPM = if(length(nonPM)) data.frame(Sample = nonPM, Conclusion = "Excluded*",
+                                          Comment = "No compatible pairings")
         summariesPM = c(summariesPM, list(sPM))
         dvi = non$dviReduced
         logHeader(paste("Nonidentifiable MPs, iteration", iter), verbose, timer)
@@ -214,22 +214,30 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
   logHeader("AM-driven: Complex families", verbose, timer)
 
   nMiss = nMissFam(dvi)
-  complexFams = names(nMiss[nMiss > 1])
-  jointTabs = list()
+  cmplx = names(nMiss)[nMiss > 1L]
+  jointTabs = jointPM = list()
   identifiedAM = identifiedPM = skipped = character()
-  if(verbose)
-    cat("Complex families:", length(complexFams), "\n")
+  ncomp = length(cmplx)
+  if(verbose) {
+    if(ncomp == 0)
+      cat("0 complex families\n")
+    else
+      cat(sprintf("%d complex famil%s: %s\n\n", ncomp,
+                  if(ncomp == 1L) "y" else "ies", toString(cmplx)))
+  }
 
-  if(!joint) {
-    skipped[complexFams] = "Joint analysis skipped"
-    complexFams = character()
+  if(!joint && ncomp) {
+    if(verbose) cat("Joint analysis skipped\n")
+    skipped[cmplx] = "Joint analysis skipped"
+    cmplx = character()
   }
 
   # Each joint analysis uses the PM samples still available to this family
-  for(fam in complexFams) {
+  for(fam in cmplx) {
     dvi1 = subsetDVI(dvi, am = fam, pm = vics, verbose = FALSE)
-    s = .complexFamDVI(dvi1, threshold = threshold, LRmatrix = LRmat, maxAssign = maxAssign,
-                       computeLR0 = computeLR0 && detailedOutput,
+    if(verbose) cat("Family ", fam, "\n", sep = "")
+    s = .complexFamDVI(dvi1, threshold = threshold, threshold2 = threshold2,
+                       LRmatrix = LRmat, maxAssign = maxAssign, computeLR0 = computeLR0 && detailedOutput,
                        verbose = if(verbose) "status" else FALSE)
     if(!is.null(s$reason)) {
       skipped[fam] = s$reason
@@ -239,7 +247,7 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
     }
 
     summariesAM = c(summariesAM, list(s$AM))
-    summariesPM = c(summariesPM, list(s$PM))
+    jointPM[[fam]] = s$PM
     if(detailedOutput)
       jointTabs[[fam]] = s$joint
     if(verbose)
@@ -247,7 +255,7 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
 
     # The whole family has an AM summary, but only accepted matches leave the candidate pool
     missing = .mysetdiff(missing, s$AM$Missing)
-    vics = .mysetdiff(vics, s$PM$Sample)
+    vics = .mysetdiff(vics, names(s$identifiedPM))
     identifiedAM[names(s$identifiedAM)] = s$identifiedAM
     identifiedPM[names(s$identifiedPM)] = s$identifiedPM
   }
@@ -266,17 +274,21 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
   # ---------------------------------------------------------------------------------------------
   logHeader("PM-driven: Remaining victims", verbose, timer)
 
+  # Resolve competing joint results before summarising unreported samples
+  jointPM = .jointPMSummary(jointPM)
+  summariesPM = c(summariesPM, list(jointPM))
+  ids = .mysetdiff(vics, jointPM$Sample)
   if(verbose)
-    cat("Remaining victims:", length(vics), "\n")
-  if(length(vics)) {
-    s = .pmDrivenDVI(dvi, threshold2, LRmat, strict = strict, ids = vics,
+    cat("Remaining victims:", length(ids), "\n")
+  if(length(ids)) {
+    s = .pmDrivenDVI(dvi, threshold2, LRmat, strict = strict, ids = ids,
                      identified = identifiedAM, omit = names(identifiedPM))
     summariesPM = c(summariesPM, list(s))
   }
 
   # Collect results
-  resultAM = formatSummary(summariesAM, orientation = "AM", dvi = origdvi)
-  resultPM = formatSummary(summariesPM, orientation = "PM", dvi = origdvi)
+  resultAM = formatSummary(summariesAM, orientation = "AM", dvi = origdvi, sort = sort)
+  resultPM = formatSummary(summariesPM, orientation = "PM", dvi = origdvi, sort = sort)
 
   res = list(AM = resultAM, PM = resultPM)
   
@@ -285,7 +297,6 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
     res$exclusionMatrix = EXCLmat1
     res$jointTables = jointTabs
   }
-  
 
   # ---------------------------------------------------------------------------------------------
   logHeader("Analysis complete", verbose, timer)
@@ -294,10 +305,7 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
 }
 
 
-
-
 # Utilities -----------------------------------------------------------------------------------
-
 
 newTimer = function() {
   timer = new.env(parent = emptyenv())
@@ -349,10 +357,12 @@ printSummary = function(s, nulltext = NULL, addNewline = FALSE) {
   }
   
   if(!is.null(s$AM)) {
-    cat("$AM\n"); print(s$AM)
+    cat("$AM\n")
+    print(s$AM)
   }
   if(!is.null(s$PM)) {
-    cat("$PM\n"); print(s$PM)
+    cat("$PM\n")
+    print(s$PM)
   }
   if(addNewline) cat("\n")
 }

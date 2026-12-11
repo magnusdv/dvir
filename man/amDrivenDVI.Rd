@@ -15,13 +15,11 @@ amDrivenDVI(
 \arguments{
 \item{dvi}{A \code{dviData} object.}
 
-\item{fams}{Names or indices of families to consider. By default, all
-families. Special keywords: "simple" (all families with exactly 1 missing)
-and "nonsimple" (all families with > 1 missing).}
+\item{fams}{Names or indices of families to include. By default, all families.}
 
 \item{threshold}{LR threshold for 'certain' match.}
 
-\item{threshold2}{LR threshold for 'probable' match in pairwise summaries.}
+\item{threshold2}{LR/GLR threshold for 'probable' match.}
 
 \item{verbose}{A logical.}
 }
@@ -31,15 +29,12 @@ A list of \code{dviReduced} and \code{summary}.
 \description{
 AM-driven identification, i.e., considering one AM family at a time. Simple
 families (exactly 1 missing) are handled directly from the LR matrix, while
-nonsimple families are analysed with \code{\link[=dviJoint]{dviJoint()}}. If joint analysis is skipped,
+complex families are analysed with \code{\link[=dviJoint]{dviJoint()}}. If joint analysis is skipped,
 pairwise LR summaries are returned without removing the corresponding families.
 }
 \details{
 Note: This function assumes that undisputed identifications have been
 removed. Strange outputs may occur otherwise.
-
-The AM table covers the selected families. For remaining PM samples,
-pairwise comparisons include eligible missing persons from all families.
 }
 \examples{
 w = amDrivenDVI(example2)

@@ -1,8 +1,8 @@
-pairwiseGLR = function(dvi, jointTable = NULL, LRmatrix = NULL, threshold = 1e4, verbose = FALSE) {
+pairwiseGLR = function(dvi, jointTable = NULL, LRmatrix = NULL, threshold = 1e4, threshold2 = threshold,
+                        verbose = FALSE) {
   
   dvi = consolidateDVI(dvi)
   pm = dvi$pm
-  am = dvi$am
   vics = names(pm)
   missing = dvi$missing
   
@@ -39,33 +39,30 @@ pairwiseGLR = function(dvi, jointTable = NULL, LRmatrix = NULL, threshold = 1e4,
     G[v,  ] = exp(ll[idxNumer] - ll[idxDenom])
   }
   
-  # Indices of matches exceeding GLR threshold
-  highGLR = which(G >= threshold - sqrt(.Machine$double.eps), arr.ind = TRUE)
-  
-  foundVics = vics[highGLR[, 1]]
-  foundMiss = missing[highGLR[, 2]]
-  
-  # Summary
+  # Summarise significant and probable matches, but reduce only for the former
+  T = threshold - sqrt(.Machine$double.eps)
+  idx = which(G >= T | (G > 1 & G >= threshold2), arr.ind = TRUE)
+  v = vics[idx[, 1]]
+  m = missing[idx[, 2]]
+  accepted = G[idx] >= T
   summ = NULL
-  
-  if(length(foundVics)) {
+  if(length(v)) {
     summ = data.frame(
-      Family = getFamily(dvi, foundMiss),
-      Missing = foundMiss, 
-      Sample = foundVics, 
-      LR = LRmat[cbind(foundVics, foundMiss)],
-      GLR = G[highGLR],
-      Conclusion = "Match (GLR)",
+      Family = getFamily(dvi, m), Missing = m, Sample = v,
+      LR = LRmat[cbind(v, m)], GLR = G[idx],
+      Conclusion = ifelse(accepted, "Match (GLR)", "Probable (GLR)"),
       Comment = sprintf("Joint: {%s}", paste0(missing, collapse = ",")),
       row.names = NULL)
   }
-  
+  foundVics = v[accepted]
+  foundMiss = m[accepted]
+
   # Data from identified samples (keep for updating dviRed below)
   foundData = pm[foundVics]
    
   # Reduced DVI dataset
-  newvics = setdiff(vics, foundVics)
-  newmissing = setdiff(missing, foundMiss)
+  newvics = .mysetdiff(vics, foundVics)
+  newmissing = .mysetdiff(missing, foundMiss)
   dviRed = subsetDVI(dvi, pm = newvics, missing = newmissing, verbose = verbose)
   
   # Move vic data to AM data
