@@ -35,7 +35,7 @@
 #' * `Probable (GLR)`: Individual match supported by a joint GLR between the two thresholds.
 #' * `Symmetric probable`: Symmetric assignment supported by a joint GLR between the two thresholds.
 #' * `Disputed`: Competing matches involving the same missing person or victim sample.
-#' * `Inconclusive`: Some LR (or GLR) is above 1, but none reach `threshold2`.
+#' * `Inconclusive`: Some LR (or GLR) is at least 1, but none reach `threshold2`.
 #' * `No match`: All available LRs (or GLRs) are below 1.
 #' * `Excluded`: All considered pairings have too many genetic inconsistencies.
 #' * `Excluded*`: No compatible pairings remain.
@@ -215,6 +215,7 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
 
   nMiss = nMissFam(dvi)
   cmplx = names(nMiss)[nMiss > 1L]
+  GLRmat = matrix(NA_real_, nrow(LRmat), ncol(LRmat), dimnames = dimnames(LRmat))
   jointTabs = jointPM = list()
   identifiedAM = identifiedPM = skipped = character()
   ncomp = length(cmplx)
@@ -248,6 +249,7 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
 
     summariesAM = c(summariesAM, list(s$AM))
     jointPM[[fam]] = s$PM
+    GLRmat[rownames(s$GLRmatrix), colnames(s$GLRmatrix)] = s$GLRmatrix
     if(detailedOutput)
       jointTabs[[fam]] = s$joint
     if(verbose)
@@ -277,12 +279,13 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
   # Resolve competing joint results before summarising unreported samples
   jointPM = .jointPMSummary(jointPM)
   summariesPM = c(summariesPM, list(jointPM))
+  GLRmat = GLRmat[, colnames(GLRmat) %notin% missing, drop = FALSE]
   ids = .mysetdiff(vics, jointPM$Sample)
   if(verbose)
     cat("Remaining victims:", length(ids), "\n")
   if(length(ids)) {
     s = .pmDrivenDVI(dvi, threshold2, LRmat, strict = strict, ids = ids,
-                     identified = identifiedAM, omit = names(identifiedPM))
+                     identified = identifiedAM, omit = names(identifiedPM), GLRmatrix = GLRmat)
     summariesPM = c(summariesPM, list(s))
   }
 

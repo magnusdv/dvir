@@ -43,6 +43,7 @@ amDrivenDVI = function(dvi, fams = NULL, threshold = 1e4, threshold2 = max(1, th
   cmplx = names(nMiss)[nMiss > 1L]
 
   LRmat = pairwiseLR(dvi, check = FALSE, verbose = FALSE)$LRmatrix
+  GLRmat = matrix(NA_real_, nrow(LRmat), ncol(LRmat), dimnames = dimnames(LRmat))
   summariesAM = summariesPM = list()
   identifiedAM = identifiedPM = skipped = character()
 
@@ -57,6 +58,7 @@ amDrivenDVI = function(dvi, fams = NULL, threshold = 1e4, threshold2 = max(1, th
     }
     summariesAM = c(summariesAM, list(s$AM))
     summariesPM = c(summariesPM, list(s$PM))
+    GLRmat[rownames(s$GLRmatrix), colnames(s$GLRmatrix)] = s$GLRmatrix
     identifiedAM = c(identifiedAM, s$identifiedAM)
     identifiedPM = c(identifiedPM, s$identifiedPM)
   }
@@ -78,11 +80,12 @@ amDrivenDVI = function(dvi, fams = NULL, threshold = 1e4, threshold2 = max(1, th
   # Resolve competing joint results before summarising unreported samples
   jointPM = .jointPMSummary(summariesPM)
   summariesPM = list(jointPM)
+  GLRmat = GLRmat[, family %in% .mysetdiff(cmplx, names(skipped)), drop = FALSE]
   remainingPM = .mysetdiff(names(dvi$pm), names(identifiedPM))
   ids = .mysetdiff(remainingPM, jointPM$Sample)
   if(length(ids)) {
     s = .pmDrivenDVI(dvi, threshold2, LRmat, identified = identifiedAM,
-                     omit = names(identifiedPM), ids = ids)
+                     omit = names(identifiedPM), ids = ids, GLRmatrix = GLRmat)
     summariesPM = c(summariesPM, list(s))
   }
   summaryPM = formatSummary(summariesPM, "PM")
@@ -146,11 +149,13 @@ amDrivenDVI = function(dvi, fams = NULL, threshold = 1e4, threshold2 = max(1, th
 
 # Summarise rows of an LR matrix, checking competitors in both directions
 .pairwiseSummary = function(LRmatrix, ids, threshold2, strict = FALSE, identified = NULL, omit = NULL) {
+  tol = sqrt(.Machine$double.eps)
+
   # Separate available candidates from joint matches
   claimed = .myintersect(colnames(LRmatrix), names(identified))
   mat = LRmatrix[, colnames(LRmatrix) %notin% claimed, drop = FALSE]
   candidates = colnames(mat)
-  competing = if(strict) mat > 1 else mat >= threshold2
+  competing = if(strict) mat > 1 + tol else mat >= threshold2
   competing[is.na(competing)] = FALSE
   competing[rownames(mat) %in% omit, ] = FALSE
   nRivals = colSums(competing)
@@ -179,10 +184,10 @@ amDrivenDVI = function(dvi, fams = NULL, threshold = 1e4, threshold2 = max(1, th
       next
     comment[i] = NA_character_
     top = which(lrs == LR[i])
-    if(LR[i] > 1)
+    if(LR[i] > 1 + tol)
       best[[i]] = candidates[top]
-    if(LR[i] < threshold2) {
-      if(LR[i] < 1) concl[i] = "No match"
+    if(LR[i] < threshold2 || LR[i] <= 1 + tol) {
+      if(LR[i] < 1 - tol) concl[i] = "No match"
       next
     }
 
@@ -283,23 +288,24 @@ amDrivenDVI = function(dvi, fams = NULL, threshold = 1e4, threshold2 = max(1, th
   pm = formatSummary(list(s, sym$PM), "PM")
 
   # For remaining MPs, the best LR and GLR can occur for different samples
+  vics = .mysetdiff(vics, names(identifiedPM))
+  tol = sqrt(.Machine$double.eps)
   for(i in which(is.na(am$Conclusion))) {
     m = am$Missing[i]
     lr = LRmatrix[vics, m]
     glr = p$GLRmatrix[vics, m]
     am$LR[i] = .safeMax(lr)
     am$GLR[i] = .safeMax(glr)
-    am$Conclusion[i] = if(isTRUE(am$GLR[i] < 1)) "No match" else "Inconclusive"
-    if(!isTRUE(am$LR[i] > 1))
-      next
-    best = vics[which(lr == am$LR[i])]
+    am$Conclusion[i] = if(isTRUE(am$GLR[i] < 1 - tol)) "No match" else "Inconclusive"
+    best = vics[which(lr == am$LR[i] & lr > 1 + tol)]
     am$Sample[i] = .shortIDs(best)
-    bestGLR = vics[which(glr == am$GLR[i])]
+    bestGLR = vics[which(glr == am$GLR[i] & glr > 1 + tol)]
     if(length(bestGLR) && !.mysetequal(best, bestGLR))
       am$Comment[i] = paste("Best GLR:", .shortIDs(bestGLR))
   }
 
-  list(AM = am, PM = pm, joint = joint, identifiedAM = identifiedAM, identifiedPM = identifiedPM)
+  list(AM = am, PM = pm, joint = joint, GLRmatrix = p$GLRmatrix,
+       identifiedAM = identifiedAM, identifiedPM = identifiedPM)
 }
 
 #' @importFrom verbalisr verbalise
@@ -369,12 +375,36 @@ symmetricGLR = function(dvi, jointTable = NULL, LRmatrix = NULL, threshold = 1e4
 
 
 .pmDrivenDVI = function(dvi, threshold2, LRmatrix, strict = FALSE, identified = NULL,
-                        omit = NULL, ids = names(dvi$pm)) {
+                        omit = NULL, ids = names(dvi$pm), GLRmatrix = NULL) {
   s = .pairwiseSummary(LRmatrix, ids, threshold2, strict, identified, omit)
+  s$GLR = rep(NA_real_, nrow(s))
+
+  # GLR columns cover jointly analysed families; other candidates retain their LRs
+  if(length(GLRmatrix)) {
+    missing = .mysetdiff(colnames(LRmatrix), names(identified))
+    G = GLRmatrix[ids, colnames(GLRmatrix) %in% missing, drop = FALSE]
+    pairwise = .mysetdiff(missing, colnames(G))
+    tol = sqrt(.Machine$double.eps)
+
+    for(i in seq_along(ids)) {
+      glr = G[i, ]
+      s$GLR[i] = .safeMax(glr)
+      if(s$Conclusion[i] %in% c("No match", "Inconclusive")) {
+        evidence = .safeMax(c(glr, LRmatrix[ids[i], pairwise]))
+        s$Conclusion[i] = if(isTRUE(evidence < 1 - tol)) "No match" else "Inconclusive"
+      }
+
+      bestGLR = colnames(G)[which(glr == s$GLR[i] & glr > 1 + tol)]
+      if(!length(bestGLR) || .mysetequal(s$Best[[i]], bestGLR))
+        next
+      note = paste("Best GLR:", .shortIDs(bestGLR))
+      s$Comment[i] = if(is.na(s$Comment[i])) note else paste(s$Comment[i], note, sep = ". ")
+    }
+  }
 
   # Look up families before formatting tied missing-person IDs
   fam = getFamily(dvi, colnames(LRmatrix))
   families = vapply(s$Best, function(x) .shortIDs(unique.default(fam[x])), "")
   data.frame(Sample = s$ID, Family = families, Missing = vapply(s$Best, .shortIDs, ""),
-             s[c("LR", "Conclusion", "Comment")], row.names = NULL)
+             s[c("LR", "GLR", "Conclusion", "Comment")], row.names = NULL)
 }
