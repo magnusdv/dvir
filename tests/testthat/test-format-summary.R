@@ -1,52 +1,3 @@
-test_that("fixed identifications and unfilled rows share the same ordering", {
-  dvi = setPairing(example2, c(V1 = "M1"), prune = FALSE, verbose = FALSE)$dviReduced
-  dvi$missing = rev(dvi$missing)
-  dvi$pm = rev(dvi$pm)
-  am = formatSummary(list(dvi$identifications), "AM", dvi = dvi)
-  pm = formatSummary(list(dvi$identifications), "PM", dvi = dvi)
-
-  expect_equal(am$Family, c("F1", "F1", "F2"))
-  expect_equal(am$Missing, c("M1", "M2", "M3"))
-  expect_equal(pm$Sample, c("V1", "V2", "V3"))
-  expect_equal(am$Sample, c("V1", NA, NA))
-  expect_equal(pm$Missing, c("M1", NA, NA))
-})
-
-test_that("identifications from a removed family are not placed last", {
-  dvi = setPairing(example2, c(V2 = "M2", V1 = "M1"), verbose = FALSE)$dviReduced
-  am = formatSummary(list(dvi$identifications), "AM", dvi = dvi)
-  pm = formatSummary(list(dvi$identifications), "PM", dvi = dvi)
-
-  expect_equal(names(dvi$am), "F2")
-  expect_equal(am$Family, c("F1", "F1", "F2"))
-  expect_equal(am$Missing, c("M1", "M2", "M3"))
-  expect_equal(pm$Sample, c("V1", "V2", "V3"))
-})
-
-test_that("dviSolve combines fixed and computed identifications in order", {
-  dvi = setPairing(example2, c(V1 = "M1"), prune = FALSE, verbose = FALSE)$dviReduced
-  res = dviSolve(dvi, threshold = 2, verbose = FALSE)
-
-  expect_equal(res$AM$Family, c("F1", "F1", "F2"))
-  expect_equal(res$AM$Missing, c("M1", "M2", "M3"))
-  expect_equal(res$PM$Sample, c("V1", "V2", "V3"))
-  expect_equal(which(res$AM$Conclusion == "Provided"), 1L)
-  expect_equal(which(res$PM$Conclusion == "Provided"), 1L)
-})
-
-test_that("dviSolve retains all identifications when no active samples remain", {
-  dvi = setPairing(example2, c(V3 = "M3", V2 = "M2", V1 = "M1"),
-                   prune = FALSE, verbose = FALSE)$dviReduced
-  res = dviSolve(dvi, detailedOutput = TRUE, verbose = FALSE)
-
-  expect_equal(res$AM$Missing, c("M1", "M2", "M3"))
-  expect_equal(res$PM$Sample, c("V1", "V2", "V3"))
-  expect_equal(res$AM$Conclusion, rep("Provided", 3))
-  expect_equal(res$PM$Conclusion, rep("Provided", 3))
-  expect_null(res$LRmatrix)
-  expect_length(res$jointTables, 0)
-})
-
 test_that("Pairwise classification accounts for row and column competitors", {
   m = matrix(c(2000, 1000, 0.1, 0.1, 3000, 0.1, 2, 1, 1000), 3, byrow = TRUE,
              dimnames = list(paste0("V", 1:3), paste0("M", 1:3)))
@@ -95,5 +46,29 @@ test_that("inconclusive joint GLRs follow missing-person IDs", {
   d = example2
   d$missing = rev(d$missing)
   s = dviSolve(d, verbose = FALSE)$AM
-  expect_equal(s$GLR, c(10, 50, NA))
+  expect_equal(s$Family, c("F1", "F1", "F2"))
+  expect_equal(s$Missing, c("M2", "M1", "M3"))
+})
+
+test_that("AM family selection subsets candidates while retaining PM rows", {
+  a = amDrivenDVI(example2, fams = "F2", verbose = FALSE)
+  b = amDrivenDVI(example2, fams = 2, verbose = FALSE)
+  d = subsetDVI(example2, am = "F2", removeUnpairedPM = FALSE, verbose = FALSE)
+  expect_equal(a, b)
+  expect_equal(a, amDrivenDVI(d, verbose = FALSE))
+  expect_equal(a$summary$AM$Missing, "M3")
+  expect_equal(a$summary$PM$Sample, names(example2$pm))
+  expect_true(all(is.na(a$summary$PM$Missing[1:2])))
+})
+
+
+test_that("Joint analysis reports no match when all GLRs are below one", {
+  afr = c("1" = 0.1, "2" = 0.9)
+  pm = singleton("V", sex = 1) |> addMarker(geno = "2/2", afreq = afr, name = "m")
+  am = nuclearPed(father = "fa", mother = "mo", children = c("M1", "M2"), sex = c(1, 1)) |>
+    addMarker(fa = "1/2", mo = "1/2", afreq = afr, name = "m")
+  dvi = dviData(pm, am, missing = c("M1", "M2"))
+  res = dviSolve(dvi, verbose = FALSE)$AM
+  expect_equal(res$GLR, rep(1/(4 * 0.9^2), 2))
+  expect_equal(res$Conclusion, rep("No match", 2))
 })

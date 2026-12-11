@@ -59,6 +59,14 @@ test_that("findExcluded removes incompatible pairings without dropping compatibl
   expect_equal(res$excluded$missing, character())
 })
 
+test_that("Strict identification records its criterion and unpaired victims", {
+  dvi = subsetDVI(example2, pm = c("V1", "V2"), missing = "M2", verbose = FALSE)
+  s = findUndisputed(dvi, threshold = 2, strict = TRUE, verbose = FALSE)$summary
+  expect_equal(s$Sample, c("V2", "V1"))
+  expect_equal(s$Conclusion, c("Undisputed", "Excluded*"))
+  expect_equal(s$Comment, c("Step 1 (strict)", "No compatible pairings"))
+})
+
 test_that("findUndisputed clears pairings after full resolution", {
   res = findUndisputed(example2, threshold = 2, verbose = FALSE)
   expect_length(res$dviReduced$pm, 0)

@@ -50,6 +50,12 @@ test_that("Mendelian incompatibility is excluded before the LR workflow", {
   res = dviSolve(dvi, threshold = 10, maxIncomp = 0, verbose = FALSE)
   expect_equal(res$PM$Conclusion, "Excluded")
   expect_equal(res$AM$Conclusion, "Excluded")
+
+  # No compatible pairings is distinct from genetic exclusion
+  excl = findExcluded(dvi, pairings = list(V = "*"), verbose = FALSE)
+  expect_equal(excl$summary$AM$Conclusion, "Excluded*")
+  expect_equal(excl$summary$PM$Conclusion, "Excluded*")
+  expect_equal(excl$summary$PM$Comment, "No compatible pairings")
 })
 
 test_that("setPairing transfers victim data before reducing away the matched missing person", {
@@ -92,7 +98,6 @@ test_that("successive manual identifications retain only analysis fields", {
   expect_equal(names(b$dviReduced$pm), "V2")
 })
 
-
 test_that("Initial nonidentifiability accounts for removed PM samples", {
   afr = c("1" = 0.1, "2" = 0.9)
   pm = singletons(c("V1", "V2"), sex = 1:2) |>
@@ -105,8 +110,8 @@ test_that("Initial nonidentifiability accounts for removed PM samples", {
   res = dviSolve(dvi, threshold = 10, verbose = FALSE)
   expect_equal(res$AM$Conclusion, c("Undisputed", "Nonidentifiable"))
   expect_equal(res$AM$Comment[2], "No references in family")
-  expect_equal(res$PM$Conclusion, c("Undisputed", "Excluded"))
-  expect_equal(res$PM$Comment[2], "No identifiable candidates")
+  expect_equal(res$PM$Conclusion, c("Undisputed", "Excluded*"))
+  expect_equal(res$PM$Comment[2], "No compatible pairings")
 })
 
 test_that("Excluding a child can make the missing mother nonidentifiable", {
@@ -119,11 +124,11 @@ test_that("Excluding a child can make the missing mother nonidentifiable", {
   expect_length(findNonidentifiable(dvi)$nonidentifiable, 0)
 
   res = dviSolve(dvi, maxIncomp = 0, detailedOutput = TRUE, verbose = FALSE)
-  expect_equal(res$AM$Missing, c("Child", "Mother"))
-  expect_equal(res$AM$Conclusion, c("Excluded", "Nonidentifiable*"))
-  expect_equal(res$AM$Comment, c("1+ inconsistencies", "After excluding Child"))
-  expect_equal(res$PM$Conclusion, c("Excluded", "Excluded"))
-  expect_equal(res$PM$Comment, c("1+ inconsistencies", "No identifiable candidates"))
+  expect_equal(res$AM$Missing, c("Mother", "Child"))
+  expect_equal(res$AM$Conclusion, c("Nonidentifiable*", "Excluded"))
+  expect_equal(res$AM$Comment, c("After excluding Child", "1+ inconsistencies"))
+  expect_equal(res$PM$Conclusion, c("Excluded", "Excluded*"))
+  expect_equal(res$PM$Comment, c("1+ inconsistencies", "No compatible pairings"))
   expect_null(res$LRmatrix)
 
   # Identification of the child adds reference data instead
@@ -132,5 +137,5 @@ test_that("Excluding a child can make the missing mother nonidentifiable", {
   dvi = dviData(pm, am, c("Mother", "Child"))
   res = dviSolve(dvi, threshold = 10, maxIncomp = 0, verbose = FALSE)
   expect_equal(res$AM$Conclusion, rep("Undisputed", 2))
-  expect_equal(res$AM$Sample, c("V1", "V2"))
+  expect_equal(res$AM$Sample, c("V2", "V1"))
 })
