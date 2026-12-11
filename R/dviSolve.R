@@ -1,9 +1,8 @@
 #' A complete workflow for solving a DVI case
 #'
-#' Wraps the main `dvir` workflow for DVI analysis and identification of likely AM--PM
-#' matches.
+#' Analyse a DVI case and summarise likely AM--PM matches.
 #'
-#' The function roughly implements the following workflow:
+#' @details The workflow is roughly as follows:
 #'
 #' - **Preparation and QC**
 #'   - Consolidate data and validate input: [checkDVI()]
@@ -14,12 +13,12 @@
 #'
 #' - **Iterative reduction** (repeat until stable)
 #'   - Excluded individuals and pairings: [findExcluded()]
-#'   - Newly nonidentifiable missing persons: [findNonidentifiable()]
+#'   - Nonidentifiable missing persons: [findNonidentifiable()]
 #'   - Undisputed matches from pairwise LRs: [findUndisputed()]
 #'
 #' - **AM-driven analysis**: [amDrivenDVI()]
-#'   - Complex families (>1 missing): Joint analysis and GLRs, unless skipped
-#'   - Simple and skipped families: Summarise the remaining pairwise LRs
+#'   - Complex families (>1 missing): Joint analysis and GLRs
+#'   - Simple families: Summarise remaining pairwise LRs
 #'
 #' - **PM-driven analysis**
 #'   - Summarise remaining victim samples.
@@ -27,9 +26,27 @@
 #' - **Output**
 #'   - Format AM and PM summaries: [formatSummary()]
 #'
+#' **Conclusion codes**
+#'
+#' * `Undisputed`: Pairwise match satisfying the criteria in [findUndisputed()].
+#' * `Match (GLR)`: Individual match supported by a joint GLR above or equal to `threshold`.
+#' * `Symmetric match`: Joint GLR above or equal to `threshold` for a symmetric group assignment.
+#' * `Probable`: Pairwise LR above or equal to `threshold2`, without strong competitors.
+#' * `Probable (GLR)`: Individual match supported by a joint GLR between the two thresholds.
+#' * `Symmetric probable`: Symmetric assignment supported by a joint GLR between the two thresholds.
+#' * `Disputed`: Competing matches involving the same missing person or victim sample.
+#' * `Inconclusive`: Some LR (or GLR) is above 1, but none reach `threshold2`.
+#' * `No match`: All available LRs (or GLRs) are below 1.
+#' * `Excluded`: All considered pairings have too many genetic inconsistencies.
+#' * `Excluded*`: No compatible pairings remain.
+#' * `Nonidentifiable`: No genetic connection to reference individuals.
+#' * `Nonidentifiable*`: Became nonidentifiable during iterative reduction.
+#' * `Provided`: Identification supplied manually through [setPairing()] (allows custom conclusions).
+#'
 #' @param dvi A `dviData` object.
 #' @param threshold LR threshold for 'significant' match.
-#' @param threshold2 LR threshold for 'probable' match. By default set to `threshold/10`.
+#' @param threshold2 LR/GLR threshold for 'probable' match. By default set to `max(1,
+#'   threshold/10)`.
 #' @param maxIncomp	An integer passed onto [findExcluded()]. A pairing is excluded if the
 #'   number of incompatible markers exceeds this.
 #' @param ignoreSex A logical, by default FALSE.
@@ -42,26 +59,23 @@
 #' @param maxAssign A positive integer, or `Inf`; the maximum number of assignments
 #'   allowed in a joint analysis. Default: 1e5. Families exceeding this limit are
 #'   summarised using pairwise LRs instead.
-#' @param detailedOutput A logical, by default FALSE. See Details.
+#' @param sort A logical. If TRUE, sort output tables in natural order of family and
+#'   individual IDs. Otherwise, retain the dataset order.
+#' @param detailedOutput Include pairwise LR, exclusion and joint tables. Default: FALSE.
 #' @param computeLR0 A logical. If TRUE, reference-free diagnostics are added to joint
 #'   tables when `detailedOutput = TRUE`.
 #' @param verbose,debug Logicals.
 #'
-#' @return A list of data frames `AM` and `PM` summarising the results,
-#'   including any previously fixed identifications in `dvi$identifications`.
-#'   Missing persons who become nonidentifiable during reduction are marked
-#'   `Nonidentifiable*`. PM samples removed in a nonidentifiability check are
-#'   marked `Excluded`, with comment 'No identifiable candidates'.
-#'   If joint analysis is skipped, complex-family AM results contain pairwise LR
-#'   summaries, with the reason for skipping given in the Comment column.
-#'   Pairwise summaries name the best candidate when its LR exceeds 1. Ties are
-#'   separated by a slash, with `/...` after the first two IDs if more are tied.
-#'   On inconclusive joint AM rows, Sample refers to the best pairwise LR.
-#'   If `detailedOutput = TRUE`, the output also includes:
+#' @return A list with the following entries:
 #'
-#' * `LRmatrix`: the LR matrix from the first call to `findUndisputed()`
-#' * `exclusionMatrix` the exclusion matrix from the first call to `findExcluded()`
-#' * `jointTables`: a list of joint tables for each complex family analysed jointly
+#' * `AM`: A data frame with one row per missing person.
+#' * `PM`: A data frame with one row per victim sample.
+#'
+#'   If `detailedOutput = TRUE`, the list also includes:
+#'
+#' * `LRmatrix`: The initial pairwise LR matrix.
+#' * `exclusionMatrix`: The initial exclusion matrix.
+#' * `jointTables`: A list of joint likelihood tables, one per jointly analysed family.
 #'
 #' @examples
 #' dviSolve(example2)
@@ -70,8 +84,8 @@
 #' @export
 dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
                     maxIncomp = 2, ignoreSex = FALSE, strict = FALSE, limit = 0,
-                    joint = TRUE, maxAssign = 1e5, detailedOutput = FALSE, computeLR0 = FALSE,
-                    verbose = TRUE, debug = FALSE) {
+                    joint = TRUE, maxAssign = 1e5, sort = FALSE, detailedOutput = FALSE, 
+                    computeLR0 = FALSE, verbose = TRUE, debug = FALSE) {
 
   timer = if(verbose) newTimer() else NULL
 

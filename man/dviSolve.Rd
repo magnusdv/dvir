@@ -14,6 +14,7 @@ dviSolve(
   limit = 0,
   joint = TRUE,
   maxAssign = 1e+05,
+  sort = FALSE,
   detailedOutput = FALSE,
   computeLR0 = FALSE,
   verbose = TRUE,
@@ -25,7 +26,7 @@ dviSolve(
 
 \item{threshold}{LR threshold for 'significant' match.}
 
-\item{threshold2}{LR threshold for 'probable' match. By default set to \code{threshold/10}.}
+\item{threshold2}{LR/GLR threshold for 'probable' match. By default set to \code{max(1, threshold/10)}.}
 
 \item{maxIncomp}{An integer passed onto \code{\link[=findExcluded]{findExcluded()}}. A pairing is excluded if the
 number of incompatible markers exceeds this.}
@@ -45,7 +46,10 @@ of joint analysis. Default: TRUE.}
 allowed in a joint analysis. Default: 1e5. Families exceeding this limit are
 summarised using pairwise LRs instead.}
 
-\item{detailedOutput}{A logical, by default FALSE. See Details.}
+\item{sort}{A logical. If TRUE, sort output tables in natural order of family and
+individual IDs. Otherwise, retain the dataset order.}
+
+\item{detailedOutput}{Include pairwise LR, exclusion and joint tables. Default: FALSE.}
 
 \item{computeLR0}{A logical. If TRUE, reference-free diagnostics are added to joint
 tables when \code{detailedOutput = TRUE}.}
@@ -53,29 +57,22 @@ tables when \code{detailedOutput = TRUE}.}
 \item{verbose, debug}{Logicals.}
 }
 \value{
-A list of data frames \code{AM} and \code{PM} summarising the results,
-including any previously fixed identifications in \code{dvi$identifications}.
-Missing persons who become nonidentifiable during reduction are marked
-\verb{Nonidentifiable*}. PM samples removed in a nonidentifiability check are
-marked \code{Excluded}, with comment 'No identifiable candidates'.
-If joint analysis is skipped, complex-family AM results contain pairwise LR
-summaries, with the reason for skipping given in the Comment column.
-Pairwise summaries name the best candidate when its LR exceeds 1. Ties are
-separated by a slash, with \verb{/...} after the first two IDs if more are tied.
-On inconclusive joint AM rows, Sample refers to the best pairwise LR.
-If \code{detailedOutput = TRUE}, the output also includes:
+A list with the following entries:
 \itemize{
-\item \code{LRmatrix}: the LR matrix from the first call to \code{findUndisputed()}
-\item \code{exclusionMatrix} the exclusion matrix from the first call to \code{findExcluded()}
-\item \code{jointTables}: a list of joint tables for each complex family analysed jointly
+\item \code{AM}: A data frame with one row per missing person.
+\item \code{PM}: A data frame with one row per victim sample.
+
+If \code{detailedOutput = TRUE}, the list also includes:
+\item \code{LRmatrix}: The initial pairwise LR matrix.
+\item \code{exclusionMatrix}: The initial exclusion matrix.
+\item \code{jointTables}: A list of joint likelihood tables, one per jointly analysed family.
 }
 }
 \description{
-Wraps the main \code{dvir} workflow for DVI analysis and identification of likely AM--PM
-matches.
+Analyse a DVI case and summarise likely AM--PM matches.
 }
 \details{
-The function roughly implements the following workflow:
+The workflow is roughly as follows:
 \itemize{
 \item \strong{Preparation and QC}
 \itemize{
@@ -89,13 +86,13 @@ The function roughly implements the following workflow:
 \item \strong{Iterative reduction} (repeat until stable)
 \itemize{
 \item Excluded individuals and pairings: \code{\link[=findExcluded]{findExcluded()}}
-\item Newly nonidentifiable missing persons: \code{\link[=findNonidentifiable]{findNonidentifiable()}}
+\item Nonidentifiable missing persons: \code{\link[=findNonidentifiable]{findNonidentifiable()}}
 \item Undisputed matches from pairwise LRs: \code{\link[=findUndisputed]{findUndisputed()}}
 }
 \item \strong{AM-driven analysis}: \code{\link[=amDrivenDVI]{amDrivenDVI()}}
 \itemize{
-\item Complex families (>1 missing): Joint analysis and GLRs, unless skipped
-\item Simple and skipped families: Summarise the remaining pairwise LRs
+\item Complex families (>1 missing): Joint analysis and GLRs
+\item Simple families: Summarise remaining pairwise LRs
 }
 \item \strong{PM-driven analysis}
 \itemize{
@@ -105,6 +102,24 @@ The function roughly implements the following workflow:
 \itemize{
 \item Format AM and PM summaries: \code{\link[=formatSummary]{formatSummary()}}
 }
+}
+
+\strong{Conclusion codes}
+\itemize{
+\item \code{Undisputed}: Pairwise match satisfying the criteria in \code{\link[=findUndisputed]{findUndisputed()}}.
+\item \code{Match (GLR)}: Individual match supported by a joint GLR above or equal to \code{threshold}.
+\item \verb{Symmetric match}: Joint GLR above or equal to \code{threshold} for a symmetric group assignment.
+\item \code{Probable}: Pairwise LR above or equal to \code{threshold2}, without strong competitors.
+\item \code{Probable (GLR)}: Individual match supported by a joint GLR between the two thresholds.
+\item \verb{Symmetric probable}: Symmetric assignment supported by a joint GLR between the two thresholds.
+\item \code{Disputed}: Competing matches involving the same missing person or victim sample.
+\item \code{Inconclusive}: Some LR (or GLR) is above 1, but none reach \code{threshold2}.
+\item \verb{No match}: All available LRs (or GLRs) are below 1.
+\item \code{Excluded}: All considered pairings have too many genetic inconsistencies.
+\item \verb{Excluded*}: No compatible pairings remain.
+\item \code{Nonidentifiable}: No genetic connection to reference individuals.
+\item \verb{Nonidentifiable*}: Became nonidentifiable during iterative reduction.
+\item \code{Provided}: Identification supplied manually through \code{\link[=setPairing]{setPairing()}} (allows custom conclusions).
 }
 }
 \examples{
