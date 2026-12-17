@@ -49,7 +49,7 @@
 #'   whose LR compared with the top result is below `1/LRthresh`.
 #'
 #' @references Vigeland, MD., Egeland, T. Joint DNA-based disaster victim identification.
-#' Sci Rep 11, 13661 (2021).
+#'   Sci Rep 11, 13661 (2021).
 #'
 #' @seealso [pairwiseLR()], [findUndisputed()]
 #'
@@ -135,6 +135,9 @@ jointDVI = function(dvi, pairings = NULL, ignoreSex = FALSE, assignments = NULL,
     
     # List of undisputed, and their LR's
     undisp = r$summary
+    # Ignore samples left without candidates
+    if(NROW(undisp))
+      undisp = undisp[!is.na(undisp$Missing), , drop = FALSE]
     Nun = nrow(undisp) %||% 0
     
     # If all are undisputed, return early
@@ -159,7 +162,7 @@ jointDVI = function(dvi, pairings = NULL, ignoreSex = FALSE, assignments = NULL,
     vics = names(dvi$pm)
     
     # Pairings: These exclude those with LR = 0!
-    pairings = r$pairings
+    pairings = dvi$pairings
     
     if(verbose && Nun > 0)
       print.dviData(dvi, heading = "\nReduced DVI dataset:")

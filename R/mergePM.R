@@ -73,8 +73,8 @@
 #' lrs = mergePM(pm, markerwise = TRUE, dropout = 0.01)$LRmarker
 #' g = getGenotypes(pm, ids = c("PM1", "PM4"))
 #' data.frame(t(g), LR = lrs["PM1", "PM4", ])
-#' 
-#' 
+#'
+#'
 #' @export
 mergePM = function(pm, threshold = 1e4,
                    method = c("combine", "first", "mostcomplete"), 

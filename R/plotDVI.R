@@ -1,30 +1,29 @@
 #' Plot a DVI problem
 #'
 #' @param dvi A `dviData` object, typically created with [dviData()].
-#' @param pm Either a logical indicating if the PM data should be plotted (as a
-#'   set of singletons), or a vector of indices selecting a subset of the PM
-#'   samples. Default: TRUE.
-#' @param am Either a logical indicating if the AM families data should be
-#'   plotted, or a vector of indices selecting a subset of the families.
-#'   Default: TRUE.
+#' @param pm Either a logical indicating if the PM data should be plotted (as a set of
+#'   singletons), or a vector of indices selecting a subset of the PM samples. Default:
+#'   TRUE.
+#' @param am Either a logical indicating if the AM families data should be plotted, or a
+#'   vector of indices selecting a subset of the families. Default: TRUE.
 #' @param style An integer (currently 1 or 2) indicating the style of the plot.
-#' @param hatched A character vector of ID labels, or the name of a function. By
-#'   default, typed individuals are hatched.
+#' @param hatched A character vector of ID labels, or the name of a function. By default,
+#'   typed individuals are hatched.
 #' @param fill,cex,col,lwd,carrier Arguments passed on to [pedtools::plot.ped()].
 #' @param frames A logical, by default TRUE.
 #' @param titles A character of length 2.
 #' @param cex.titles A numeric controlling the size of the titles.
-#' @param famnames A logical. If NA (default) family names are included if there
-#'   are multiple families.
-#' @param widths,heights Numeric with relative columns widths / row heights, to
-#'   be passed on to `layout()`.
+#' @param famnames A logical. If NA (default) family names are included if there are
+#'   multiple families.
+#' @param widths,heights Numeric with relative columns widths / row heights, to be passed
+#'   on to `layout()`.
 #' @param nrowPM The number of rows in the array of PM singletons.
 #' @param nrowAM,ncolAM The number of rows/cols in the array of AM families.
-#' @param dev.height,dev.width Plot height and widths in inches. These are
-#'   optional, and only relevant if `newdev = TRUE`.
+#' @param dev.height,dev.width Plot height and widths in inches. These are optional, and
+#'   only relevant if `newdev = TRUE`.
 #' @param newdev A logical indicating if a new plot window should be opened.
-#' @param ... Further parameters to be passed on to [pedtools::plot.ped()],
-#'   e.g., `marker`, `cex`, `cex.main`, `symbolsize`.
+#' @param ... Further parameters to be passed on to [pedtools::plot.ped()], e.g.,
+#'   `marker`, `cex`, `cex.main`, `symbolsize`.
 #'
 #' @return NULL
 #'

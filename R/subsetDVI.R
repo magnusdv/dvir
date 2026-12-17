@@ -92,7 +92,7 @@ subsetDVI = function(dvi, pm = NULL, am = NULL, missing = NULL, removeUnpairedPM
     }
   }
   
-  dviNew = dviData(pmNew, amNew, missNew)
+  dviNew = dviData(pmNew, amNew, missNew, generatePairings = is.null(dvi$pairings))
   
   # Fix pairings if they were included in original dataset
   if(!is.null(dvi$pairings)) {

@@ -33,21 +33,20 @@ plotDVI(
 \arguments{
 \item{dvi}{A \code{dviData} object, typically created with \code{\link[=dviData]{dviData()}}.}
 
-\item{pm}{Either a logical indicating if the PM data should be plotted (as a
-set of singletons), or a vector of indices selecting a subset of the PM
-samples. Default: TRUE.}
+\item{pm}{Either a logical indicating if the PM data should be plotted (as a set of
+singletons), or a vector of indices selecting a subset of the PM samples. Default:
+TRUE.}
 
-\item{am}{Either a logical indicating if the AM families data should be
-plotted, or a vector of indices selecting a subset of the families.
-Default: TRUE.}
+\item{am}{Either a logical indicating if the AM families data should be plotted, or a
+vector of indices selecting a subset of the families. Default: TRUE.}
 
 \item{style}{An integer (currently 1 or 2) indicating the style of the plot.}
 
-\item{famnames}{A logical. If NA (default) family names are included if there
-are multiple families.}
+\item{famnames}{A logical. If NA (default) family names are included if there are
+multiple families.}
 
-\item{hatched}{A character vector of ID labels, or the name of a function. By
-default, typed individuals are hatched.}
+\item{hatched}{A character vector of ID labels, or the name of a function. By default,
+typed individuals are hatched.}
 
 \item{frames}{A logical, by default TRUE.}
 
@@ -57,20 +56,20 @@ default, typed individuals are hatched.}
 
 \item{fill, cex, col, lwd, carrier}{Arguments passed on to \code{\link[pedtools:plot.ped]{pedtools::plot.ped()}}.}
 
-\item{widths, heights}{Numeric with relative columns widths / row heights, to
-be passed on to \code{layout()}.}
+\item{widths, heights}{Numeric with relative columns widths / row heights, to be passed
+on to \code{layout()}.}
 
 \item{nrowPM}{The number of rows in the array of PM singletons.}
 
 \item{nrowAM, ncolAM}{The number of rows/cols in the array of AM families.}
 
-\item{dev.height, dev.width}{Plot height and widths in inches. These are
-optional, and only relevant if \code{newdev = TRUE}.}
+\item{dev.height, dev.width}{Plot height and widths in inches. These are optional, and
+only relevant if \code{newdev = TRUE}.}
 
 \item{newdev}{A logical indicating if a new plot window should be opened.}
 
-\item{...}{Further parameters to be passed on to \code{\link[pedtools:plot.ped]{pedtools::plot.ped()}},
-e.g., \code{marker}, \code{cex}, \code{cex.main}, \code{symbolsize}.}
+\item{...}{Further parameters to be passed on to \code{\link[pedtools:plot.ped]{pedtools::plot.ped()}}, e.g.,
+\code{marker}, \code{cex}, \code{cex.main}, \code{symbolsize}.}
 }
 \description{
 Plot a DVI problem

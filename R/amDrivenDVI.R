@@ -1,12 +1,12 @@
 #' AM-driven DVI
 #'
-#' AM-driven identification, i.e., considering one AM family at a time. Simple
-#' families (exactly 1 missing) are handled directly from the LR matrix, while
-#' complex families are analysed with [dviJoint()]. If joint analysis is skipped,
-#' pairwise LR summaries are returned without removing the corresponding families.
+#' AM-driven identification, i.e., considering one AM family at a time. Simple families
+#' (exactly 1 missing) are handled directly from the LR matrix, while complex families are
+#' analysed with [dviJoint()]. If joint analysis is skipped, pairwise LR summaries are
+#' returned without removing the corresponding families.
 #'
-#' Note: This function assumes that undisputed identifications have been
-#' removed. Strange outputs may occur otherwise.
+#' Note: This function assumes that undisputed identifications have been removed. Strange
+#' outputs may occur otherwise.
 #'
 #' @param dvi A `dviData` object.
 #' @param fams Names or indices of families to include. By default, all families.
@@ -72,7 +72,7 @@ amDrivenDVI = function(dvi, fams = NULL, threshold = 1e4, threshold2 = max(1, th
   ids = dvi$missing[family %in% c(smpl, names(skipped))]
   if(length(ids)) {
     s = .amDrivenPairwise(dvi, threshold, threshold2, LRmat, identified = identifiedPM,
-                          omit = names(identifiedAM), skipped = skipped, ids = ids)
+                          omit = .mysetdiff(dvi$missing, ids), skipped = skipped, ids = ids)
     summariesAM = c(summariesAM, list(s))
   }
   summaryAM = formatSummary(summariesAM, "AM")

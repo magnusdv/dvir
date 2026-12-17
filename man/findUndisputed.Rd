@@ -25,13 +25,14 @@ sex-consistent pairings are used.}
 
 \item{ignoreSex}{A logical.}
 
-\item{threshold}{A non-negative number. If no pairwise LR exceed this, the iteration
-stops.}
+\item{threshold}{A number greater than 1, the threshold signifying a significant LR.}
 
 \item{strict}{A logical affecting the definition of being undisputed (see Details).
 Default: FALSE.}
 
-\item{limit}{A positive number. Only pairwise LR values above this are considered.}
+\item{limit}{A nonnegative number passed to \code{\link[=pairwiseLR]{pairwiseLR()}} to filter the remaining
+pairings. The search for undisputed matches uses the full LR matrix regardless of
+this limit.}
 
 \item{nkeep}{An integer, or NULL. If given, only the \code{nkeep} most likely pairings are
 kept for each victim.}
@@ -50,8 +51,8 @@ victims/missing persons are removed, and data from undisputed victims inserted i
 the reference data.
 \item \code{summary}: A data frame summarising the undisputed matches. Victims without
 remaining pairings are marked \verb{No candidates}.
-\item \code{LRmatrix}: Output from \code{pairwiseLR()} applied to
-the reduced problem.
+\item \code{LRmatrix}: The last pairwise LR matrix computed, or a list of all
+such matrices if \code{keepLRmatrs = TRUE}.
 }
 }
 \description{

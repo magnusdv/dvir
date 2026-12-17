@@ -1,13 +1,12 @@
 #' Nonidentifiable missing persons
 #'
-#' A missing person in a DVI case is nonidentifiable if they are not related to
-#' any (genotyped) reference individuals, neither directly nor through other
-#' missing persons in the family. This function identifies such individuals, and
-#' reduces the DVI dataset accordingly.
+#' A missing person in a DVI case is nonidentifiable if they are not related to any
+#' (genotyped) reference individuals, neither directly nor through other missing persons
+#' in the family. This function identifies such individuals, and reduces the DVI dataset
+#' accordingly.
 #'
-#' Two individuals are unrelated if their kinship coefficient is zero. The
-#' implementation uses `ribd::kinship()` to calculate all pairwise kinship
-#' coefficients.
+#' Two individuals are unrelated if their kinship coefficient is zero. The implementation
+#' uses `ribd::kinship()` to calculate all pairwise kinship coefficients.
 #'
 #' @param dvi A `dviData` object, typically created with [dviData()].
 #'
@@ -40,7 +39,7 @@ findNonidentifiable = function(dvi) {
   refs = typedMembers(dvi$am)
   
   # Kinship matrix of refs and missing
-  ids = c(typedMembers(dvi$am), dvi$missing)
+  ids = c(refs, miss)
   k = ribd::kinship(dvi$am, ids = ids, simplify = FALSE)
   
   # Columns with only zeroes = nonidentifiable

@@ -18,11 +18,11 @@ exclusionMatrix(dvi, pairings = NULL, ignoreSex = FALSE)
 \arguments{
 \item{dvi}{A \code{\link[=dviData]{dviData()}} object.}
 
-\item{maxIncomp}{An integer. A pairing is excluded if the number of
-incompatible markers exceeds this.}
+\item{maxIncomp}{An integer. A pairing is excluded if the number of incompatible
+markers exceeds this.}
 
-\item{pairings}{A list of possible pairings for each victim. By default,
-\code{dvi$pairings} is used, or, if this is NULL, \code{generatePairings(dvi, ignoreSex)}.}
+\item{pairings}{A list of possible pairings for each victim. By default, \code{dvi$pairings}
+is used, or, if this is NULL, \code{generatePairings(dvi, ignoreSex)}.}
 
 \item{ignoreSex}{A logical, by default: FALSE.}
 
@@ -43,21 +43,21 @@ all victim samples
 \item \code{dviReduced}: A reduced version of \code{dvi}, where the excluded elements
 are removed, and the pairings are updated.
 \item \code{summary}: A list of data frames \code{PM} and \code{AM}, summarising the excluded
-individuals. \verb{No candidates} indicates absence of compatible pairings rather
-than genetic inconsistencies.
+individuals. \verb{No candidates} indicates absence of compatible pairings rather than
+genetic inconsistencies.
 }
 }
 \description{
-Analysing exclusions is often an efficient way to reduce large DVI datasets.
-A pairing V = M is \emph{excluded} if it implies (too many) genetic
-inconsistencies. The function \code{findExcluded()} identifies and removes (i)
-victim samples with too many inconsistencies against all missing persons,
-(ii) missing persons with too many inconsistencies against all victim
-samples, and (iii) inconsistent pairings among the remaining.
+Analysing exclusions is often an efficient way to reduce large DVI datasets. A pairing
+V = M is \emph{excluded} if it implies (too many) genetic inconsistencies. The function
+\code{findExcluded()} identifies and removes (i) victim samples with too many
+inconsistencies against all missing persons, (ii) missing persons with too many
+inconsistencies against all victim samples, and (iii) inconsistent pairings among the
+remaining.
 }
 \details{
-The main calculation in \code{findExcluded()} is done by \code{exclusionMatrix()},
-which records number of incompatible markers of each pairwise comparison.
+The main calculation in \code{findExcluded()} is done by \code{exclusionMatrix()}, which records
+number of incompatible markers of each pairwise comparison.
 }
 \examples{
 \donttest{
@@ -76,6 +76,6 @@ plotDVI(icmp, pm = 4, marker = "D7S820")
 }
 }
 \seealso{
-\code{\link[=findUndisputed]{findUndisputed()}}. See also \code{\link[forrel:findExclusions]{forrel::findExclusions()}} for analysis
-of a specific pairwise comparison.
+\code{\link[=findUndisputed]{findUndisputed()}}. See also \code{\link[forrel:findExclusions]{forrel::findExclusions()}} for analysis of a
+specific pairwise comparison.
 }

@@ -24,7 +24,7 @@ dviSolve(
 \arguments{
 \item{dvi}{A \code{dviData} object.}
 
-\item{threshold}{LR threshold for 'significant' match.}
+\item{threshold}{A number greater than 1 giving the LR or GLR threshold for a match.}
 
 \item{threshold2}{LR/GLR threshold for 'probable' match. By default set to \code{max(1, threshold/10)}.}
 
@@ -33,11 +33,11 @@ number of incompatible markers exceeds this.}
 
 \item{ignoreSex}{A logical, by default FALSE.}
 
-\item{strict}{A logical affecting the definition of undisputed and probable matches.
-See \code{\link[=findUndisputed]{findUndisputed()}}. Default: FALSE.}
+\item{strict}{If TRUE, any competing pairwise LR above 1 causes a dispute. See
+\code{\link[=findUndisputed]{findUndisputed()}}. Default: FALSE.}
 
-\item{limit}{A number passed onto \code{\link[=findUndisputed]{findUndisputed()}}; only pairwise LR values above
-this are considered.}
+\item{limit}{Passed to \code{\link[=findUndisputed]{findUndisputed()}} to filter the remaining pairings. This does
+not change the LR matrix used to find undisputed matches.}
 
 \item{joint}{A logical. If FALSE, summarise complex families using pairwise LRs instead
 of joint analysis. Default: TRUE.}
@@ -106,21 +106,36 @@ The workflow is roughly as follows:
 
 \strong{Conclusion codes}
 \itemize{
-\item \code{Undisputed}: Pairwise match satisfying the criteria in \code{\link[=findUndisputed]{findUndisputed()}}.
+\item \code{Match (LR)}: Undisputed during reduction, or LR at least \code{threshold} with no
+remaining competitor reaching \code{threshold2}. Only the former is fixed during reduction
+by \code{\link[=findUndisputed]{findUndisputed()}}.
 \item \code{Match (GLR)}: Individual match supported by a joint GLR above or equal to \code{threshold}.
-\item \verb{Symmetric match}: Joint GLR above or equal to \code{threshold} for a symmetric group assignment.
-\item \code{Probable}: Pairwise LR above or equal to \code{threshold2}, without strong competitors.
+\item \code{Probable (LR)}: Pairwise LR between the thresholds with no competitor reaching \code{threshold}.
 \item \code{Probable (GLR)}: Individual match supported by a joint GLR between the two thresholds.
-\item \verb{Symmetric probable}: Symmetric assignment supported by a joint GLR between the two thresholds.
+\item \verb{Group match}: Group GLR above or equal to \code{threshold}.
+\item \verb{Group probable}: Group GLR between the two thresholds.
 \item \code{Disputed}: Competing matches involving the same missing person or victim sample.
-\item \code{Inconclusive}: Some LR (or GLR) is above 1, but none reach \code{threshold2}.
+\item \code{Inconclusive}: Insufficient support. When available, the GLR takes precedence over the LR.
 \item \verb{No match}: All available LRs (or GLRs) are below 1.
 \item \code{Excluded}: All considered pairings have too many genetic inconsistencies.
-\item \verb{Excluded*}: No compatible pairings remain.
+\item \verb{No candidates}: No compatible pairings remain.
 \item \code{Nonidentifiable}: No genetic connection to reference individuals.
-\item \verb{Nonidentifiable*}: Became nonidentifiable during iterative reduction.
 \item \code{Provided}: Identification supplied manually through \code{\link[=setPairing]{setPairing()}} (allows custom conclusions).
 }
+
+\strong{Group matches and symmetries}
+
+Two samples may match two missing brothers even if the DNA evidence cannot tell us
+which sample belongs to which brother. A group match can also involve fewer samples
+than missing persons. The group GLR compares the most likely assignment consistent
+with the group match with the most likely assignment in which the group match does
+not hold.
+
+The function looks for groups of two or three missing persons for which all possible
+ways of matching the samples within the group are supported. If these possibilities
+are equally likely (within a small tolerance), the comment describes the match as
+symmetric. Otherwise, for two missing persons, the comment indicates which pairing is
+favoured and by how much. More complicated symmetries may go undetected.
 }
 \examples{
 dviSolve(example2)

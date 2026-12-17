@@ -17,7 +17,7 @@ formatSummary(
 
 \item{orientation}{Either "AM" or "PM", controlling column order and sorting.}
 
-\item{columns}{A (optional) character vector with column names in the wanted order.}
+\item{columns}{An optional character vector with column names in the wanted order.}
 
 \item{dvi}{A \code{dviData} object used for sorting. Note that if given, this must contain
 all victims and families.}
@@ -32,17 +32,17 @@ A data frame.
 Combines and harmonises summary tables from different DVI analyses
 }
 \details{
-The default column order is controlled by \code{orientation}, which the following effect:
+The default column order depends on \code{orientation}:
 \itemize{
 \item \code{AM}:
 \itemize{
 \item Column order: \code{Family}, \code{Missing}, \code{Sample}, \code{LR}, \code{GLR}, \code{Conclusion}, \code{Comment}
-\item Sort by: \code{Family} and \code{Missing}
+\item If \code{sort = TRUE}, sort by \code{Family} and \code{Missing}
 }
 \item \code{PM}:
 \itemize{
 \item Column order: \code{Sample}, \code{Missing}, \code{Family}, \code{LR}, \code{GLR}, \code{Conclusion}, \code{Comment}
-\item Sort by: \code{Sample}
+\item If \code{sort = TRUE}, sort by \code{Sample}
 }
 }
 

@@ -1,21 +1,20 @@
 #' Excluded individuals and pairings in a DVI dataset
 #'
-#' Analysing exclusions is often an efficient way to reduce large DVI datasets.
-#' A pairing V = M is *excluded* if it implies (too many) genetic
-#' inconsistencies. The function `findExcluded()` identifies and removes (i)
-#' victim samples with too many inconsistencies against all missing persons,
-#' (ii) missing persons with too many inconsistencies against all victim
-#' samples, and (iii) inconsistent pairings among the remaining.
+#' Analysing exclusions is often an efficient way to reduce large DVI datasets. A pairing
+#' V = M is *excluded* if it implies (too many) genetic inconsistencies. The function
+#' `findExcluded()` identifies and removes (i) victim samples with too many
+#' inconsistencies against all missing persons, (ii) missing persons with too many
+#' inconsistencies against all victim samples, and (iii) inconsistent pairings among the
+#' remaining.
 #'
-#' The main calculation in `findExcluded()` is done by `exclusionMatrix()`,
-#' which records number of incompatible markers of each pairwise comparison.
+#' The main calculation in `findExcluded()` is done by `exclusionMatrix()`, which records
+#' number of incompatible markers of each pairwise comparison.
 #'
 #' @param dvi A [dviData()] object.
-#' @param maxIncomp An integer. A pairing is excluded if the number of
-#'   incompatible markers exceeds this.
-#' @param pairings A list of possible pairings for each victim. By default,
-#'   `dvi$pairings` is used, or, if this is NULL, `generatePairings(dvi,
-#'   ignoreSex)`.
+#' @param maxIncomp An integer. A pairing is excluded if the number of incompatible
+#'   markers exceeds this.
+#' @param pairings A list of possible pairings for each victim. By default, `dvi$pairings`
+#'   is used, or, if this is NULL, `generatePairings(dvi, ignoreSex)`.
 #' @param ignoreSex A logical, by default: FALSE.
 #' @param verbose A logical, by default TRUE.
 #'
@@ -34,11 +33,11 @@
 #'   are removed, and the pairings are updated.
 #'
 #'   * `summary`: A list of data frames `PM` and `AM`, summarising the excluded
-#'   individuals. `No candidates` indicates absence of compatible pairings rather
-#'   than genetic inconsistencies.
+#'   individuals. `No candidates` indicates absence of compatible pairings rather than
+#'   genetic inconsistencies.
 #'
-#' @seealso [findUndisputed()]. See also [forrel::findExclusions()] for analysis
-#'   of a specific pairwise comparison.
+#' @seealso [findUndisputed()]. See also [forrel::findExclusions()] for analysis of a
+#'   specific pairwise comparison.
 #'
 #' @examples
 #' \donttest{

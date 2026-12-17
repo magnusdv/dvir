@@ -17,8 +17,10 @@
 #' @export
 plotUndisputed = function(dvi, undisputed, ...){
   
-  d = dim(undisputed)[1]
-  if(d == 0)
+  # Ignore samples left without candidates
+  if(NROW(undisputed))
+    undisputed = undisputed[!is.na(undisputed$Missing), , drop = FALSE]
+  if(!NROW(undisputed))
     stop2("No undisputed to plot.")
   
   # Include only families with identification(s)

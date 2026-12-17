@@ -28,33 +28,47 @@
 #'
 #' **Conclusion codes**
 #'
-#' * `Match (LR)`: Undisputed during reduction, or LR at least `threshold` with
-#'   no remaining competitor reaching `threshold2`. Only the former is fixed
-#'   during reduction by [findUndisputed()].
+#' * `Match (LR)`: Undisputed during reduction, or LR at least `threshold` with no
+#'   remaining competitor reaching `threshold2`. Only the former is fixed during reduction
+#'   by [findUndisputed()].
 #' * `Match (GLR)`: Individual match supported by a joint GLR above or equal to `threshold`.
 #' * `Probable (LR)`: Pairwise LR between the thresholds with no competitor reaching `threshold`.
 #' * `Probable (GLR)`: Individual match supported by a joint GLR between the two thresholds.
 #' * `Group match`: Group GLR above or equal to `threshold`.
 #' * `Group probable`: Group GLR between the two thresholds.
 #' * `Disputed`: Competing matches involving the same missing person or victim sample.
-#' * `Inconclusive`: Some LR (or GLR) is at least 1, but none reach `threshold2`.
+#' * `Inconclusive`: Insufficient support. When available, the GLR takes precedence over the LR.
 #' * `No match`: All available LRs (or GLRs) are below 1.
 #' * `Excluded`: All considered pairings have too many genetic inconsistencies.
 #' * `No candidates`: No compatible pairings remain.
 #' * `Nonidentifiable`: No genetic connection to reference individuals.
 #' * `Provided`: Identification supplied manually through [setPairing()] (allows custom conclusions).
 #'
+#' **Group matches and symmetries**
+#'
+#'   Two samples may match two missing brothers even if the DNA evidence cannot tell us
+#'   which sample belongs to which brother. A group match can also involve fewer samples
+#'   than missing persons. The group GLR compares the most likely assignment consistent
+#'   with the group match with the most likely assignment in which the group match does
+#'   not hold.
+#'
+#'   The function looks for groups of two or three missing persons for which all possible
+#'   ways of matching the samples within the group are supported. If these possibilities
+#'   are equally likely (within a small tolerance), the comment describes the match as
+#'   symmetric. Otherwise, for two missing persons, the comment indicates which pairing is
+#'   favoured and by how much. More complicated symmetries may go undetected.
+#'
 #' @param dvi A `dviData` object.
-#' @param threshold LR threshold for 'significant' match.
+#' @param threshold A number greater than 1 giving the LR or GLR threshold for a match.
 #' @param threshold2 LR/GLR threshold for 'probable' match. By default set to `max(1,
 #'   threshold/10)`.
 #' @param maxIncomp	An integer passed onto [findExcluded()]. A pairing is excluded if the
 #'   number of incompatible markers exceeds this.
 #' @param ignoreSex A logical, by default FALSE.
-#' @param strict If TRUE, any competing pairwise LR above 1 causes a dispute.
-#'   See [findUndisputed()]. Default: FALSE.
-#' @param limit	A number passed onto [findUndisputed()]; only pairwise LR values above
-#'   this are considered.
+#' @param strict If TRUE, any competing pairwise LR above 1 causes a dispute. See
+#'   [findUndisputed()]. Default: FALSE.
+#' @param limit Passed to [findUndisputed()] to filter the remaining pairings. This does
+#'   not change the LR matrix used to find undisputed matches.
 #' @param joint A logical. If FALSE, summarise complex families using pairwise LRs instead
 #'   of joint analysis. Default: TRUE.
 #' @param maxAssign A positive integer, or `Inf`; the maximum number of assignments
@@ -264,10 +278,10 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
 
   # ---------------------------------------------------------------------------------------------
   logHeader("AM-driven: Pairwise summaries", verbose, timer)
-
+  # Only MPs still under pairwise analysis can compete here
   if(length(missing)) {
     s = .amDrivenPairwise(dvi, threshold, threshold2, LRmat, strict = strict, ids = missing,
-                          identified = identifiedPM, omit = names(identifiedAM), skipped = skipped)
+                          identified = identifiedPM, omit = .mysetdiff(dvi$missing, missing), skipped = skipped)
     summariesAM = c(summariesAM, list(s))
     if(verbose)
       print(s)

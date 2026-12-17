@@ -1,20 +1,19 @@
 #' Pairwise LR matrix
 #'
-#' For a given DVI problem, compute the matrix consisting of pairwise likelihood
-#' ratios \eqn{LR_{i,j}} comparing \eqn{V_i = M_j} to the null. The output may
-#' be reduced by specifying arguments `limit` or `nkeep`.
+#' For a given DVI problem, compute the matrix consisting of pairwise likelihood ratios
+#' \eqn{LR_{i,j}} comparing \eqn{V_i = M_j} to the null. The output may be reduced by
+#' specifying arguments `limit` or `nkeep`.
 #'
 #' @param dvi A `dviData` object, typically created with [dviData()].
 #' @param pairings A list of possible pairings for each victim. If NULL, all
 #'   sex-consistent pairings are used.
 #' @param ignoreSex A logical.
-#' @param limit A nonnegative number controlling the `pairings` slot of the
-#'   output: Only pairings with LR greater or equal to `limit` are kept. If zero
-#'   (default), pairings with LR > 0 are kept.
-#' @param nkeep An integer, or NULL. If given, only the `nkeep` most likely
-#'   pairings are kept for each victim.
-#' @param check A logical, indicating if the input data should be checked for
-#'   consistency.
+#' @param limit A nonnegative number controlling the `pairings` slot of the output: Only
+#'   pairings with LR greater or equal to `limit` are kept. If zero (default), pairings
+#'   with LR > 0 are kept.
+#' @param nkeep An integer, or NULL. If given, only the `nkeep` most likely pairings are
+#'   kept for each victim.
+#' @param check A logical, indicating if the input data should be checked for consistency.
 #' @param numCores Deprecated and ignored.
 #' @param verbose A logical.
 #'
@@ -22,12 +21,11 @@
 #'
 #'   * `LRmatrix`: A matrix containing the pairwise LR values.
 #'
-#'   * `LRlist`: A list of numerical vectors, containing the pairwise LRs in
-#'   list format.
+#'   * `LRlist`: A list of numerical vectors, containing the pairwise LRs in list format.
 #'
-#'   * `pairings`: A reduced version of the input `pairings`, keeping only
-#'   entries with corresponding LR >= `limit`. For the default case `limit = 0`
-#'   a strict inequality is used, i.e., LR > 0.
+#'   * `pairings`: A reduced version of the input `pairings`, keeping only entries with
+#'   corresponding LR >= `limit`. For the default case `limit = 0` a strict inequality is
+#'   used, i.e., LR > 0.
 #'
 #' @examples
 #' pairwiseLR(example1, verbose = TRUE)

@@ -21,15 +21,14 @@ individuals are removed from the list of missing persons. If there are no
 }
 }
 \description{
-A missing person in a DVI case is nonidentifiable if they are not related to
-any (genotyped) reference individuals, neither directly nor through other
-missing persons in the family. This function identifies such individuals, and
-reduces the DVI dataset accordingly.
+A missing person in a DVI case is nonidentifiable if they are not related to any
+(genotyped) reference individuals, neither directly nor through other missing persons
+in the family. This function identifies such individuals, and reduces the DVI dataset
+accordingly.
 }
 \details{
-Two individuals are unrelated if their kinship coefficient is zero. The
-implementation uses \code{ribd::kinship()} to calculate all pairwise kinship
-coefficients.
+Two individuals are unrelated if their kinship coefficient is zero. The implementation
+uses \code{ribd::kinship()} to calculate all pairwise kinship coefficients.
 }
 \examples{
 # Example 1: No nonidentifiables in dataset `example1`

@@ -14,11 +14,12 @@
 #' @param pairings A list of possible pairings for each victim. If NULL, all
 #'   sex-consistent pairings are used.
 #' @param ignoreSex A logical.
-#' @param threshold A non-negative number. If no pairwise LR exceed this, the iteration
-#'   stops.
+#' @param threshold A number greater than 1, the threshold signifying a significant LR.
 #' @param strict A logical affecting the definition of being undisputed (see Details).
 #'   Default: FALSE.
-#' @param limit A positive number. Only pairwise LR values above this are considered.
+#' @param limit A nonnegative number passed to [pairwiseLR()] to filter the remaining
+#'   pairings. The search for undisputed matches uses the full LR matrix regardless of
+#'   this limit.
 #' @param nkeep An integer, or NULL. If given, only the `nkeep` most likely pairings are
 #'   kept for each victim.
 #' @param numCores Deprecated and ignored.
@@ -36,8 +37,8 @@
 #'  * `summary`: A data frame summarising the undisputed matches. Victims without
 #'   remaining pairings are marked `No candidates`.
 #'
-#'  * `LRmatrix`: Output from `pairwiseLR()` applied to
-#'   the reduced problem.
+#'  * `LRmatrix`: The last pairwise LR matrix computed, or a list of all
+#'   such matrices if `keepLRmatrs = TRUE`.
 #'
 #' @examples
 #'

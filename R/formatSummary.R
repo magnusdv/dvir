@@ -2,20 +2,20 @@
 #'
 #' Combines and harmonises summary tables from different DVI analyses
 #'
-#' The default column order is controlled by `orientation`, which the following effect:
+#' The default column order depends on `orientation`:
 #'
 #' * `AM`:
 #'     - Column order: `Family`, `Missing`, `Sample`, `LR`, `GLR`, `Conclusion`, `Comment`
-#'     - Sort by: `Family` and `Missing`
+#'     - If `sort = TRUE`, sort by `Family` and `Missing`
 #' * `PM`:
 #'     - Column order: `Sample`, `Missing`, `Family`, `LR`, `GLR`, `Conclusion`, `Comment`
-#'     - Sort by: `Sample`
+#'     - If `sort = TRUE`, sort by `Sample`
 #'
 #' Columns (in any of the data frames) other than these are simply ignored.
 #'
 #' @param dfs A list of data frames.
 #' @param orientation Either "AM" or "PM", controlling column order and sorting.
-#' @param columns A (optional) character vector with column names in the wanted order.
+#' @param columns An optional character vector with column names in the wanted order.
 #' @param dvi A `dviData` object used for sorting. Note that if given, this must contain
 #'   all victims and families.
 #' @param sort A logical. If TRUE, use natural sorting of family and individual IDs.
