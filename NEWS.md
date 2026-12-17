@@ -1,3 +1,14 @@
+# dvir 3.6.0
+
+## New features
+
+* Revamped AM and PM summary tables, with revised conclusions and more informative comments.
+* Improved handling of symmetries in `dviSolve()`, including groups of two or three missing persons.
+* Improved reporting of competing matches and inconclusive results.
+* New conclusion `No candidates` distinguishes the absence of eligible pairings from genetic exclusion.
+* New argument `sort` in `dviSolve()` and `formatSummary()` for natural sorting of family and individual IDs.
+
+
 # dvir 3.5.1
 
 ## New features
