@@ -34,7 +34,7 @@
 #'   are removed, and the pairings are updated.
 #'
 #'   * `summary`: A list of data frames `PM` and `AM`, summarising the excluded
-#'   individuals. `Excluded*` indicates absence of compatible pairings rather
+#'   individuals. `No candidates` indicates absence of compatible pairings rather
 #'   than genetic inconsistencies.
 #'
 #' @seealso [findUndisputed()]. See also [forrel::findExclusions()] for analysis
@@ -100,7 +100,7 @@ findExcluded = function(dvi, maxIncomp = 2, pairings = NULL, ignoreSex = FALSE, 
   }
   else {
     summaryPM = data.frame(Sample = excludedVics, 
-                           Conclusion = ifelse(pmMinEx[pmNomatch] == Inf, "Excluded*", "Excluded"),
+                           Conclusion = ifelse(pmMinEx[pmNomatch] == Inf, "No candidates", "Excluded"),
                            Comment = commnt(pmMinEx[pmNomatch]),
                            row.names = NULL)
     if(verbose) {
@@ -124,7 +124,7 @@ findExcluded = function(dvi, maxIncomp = 2, pairings = NULL, ignoreSex = FALSE, 
   else {
     summaryAM = data.frame(Family = comp[excludedMissing],
                            Missing = excludedMissing,
-                           Conclusion = ifelse(missMinEx[missNomatch] == Inf, "Excluded*", "Excluded"),
+                           Conclusion = ifelse(missMinEx[missNomatch] == Inf, "No candidates", "Excluded"),
                            Comment = commnt(missMinEx[missNomatch]),
                            row.names = NULL)
     if(verbose) {

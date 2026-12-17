@@ -34,7 +34,7 @@
 #'   the reference data.
 #'
 #'  * `summary`: A data frame summarising the undisputed matches. Victims without
-#'   remaining pairings are marked `Excluded*`.
+#'   remaining pairings are marked `No candidates`.
 #'
 #'  * `LRmatrix`: Output from `pairwiseLR()` applied to
 #'   the reduced problem.
@@ -171,13 +171,13 @@ findUndisputed = function(dvi, pairings = NULL, ignoreSex = FALSE,
   
   summary = do.call(rbind.data.frame, RES)
   isExcl = is.na(summary$Missing)
-  step = paste0("Step ", summary$Step, if(strict) " (strict)" else "")
+  step = paste0("Undisputed, step ", summary$Step, if(strict) " (strict)" else "")
   
   if(nrow(summary)) {
     summary$Sample = names(RES)
     summary$Family = comp[summary$Missing]
-    summary$Conclusion = ifelse(isExcl, "Excluded*", "Undisputed")
-    summary$Comment = ifelse(isExcl, "No compatible pairings", step)
+    summary$Conclusion = ifelse(isExcl, "No candidates", "Match (LR)")
+    summary$Comment = ifelse(isExcl, "No remaining pairings", step)
     summary = summary[c("Family", "Missing", "Sample", "LR", "Conclusion", "Comment")]
     rownames(summary) = NULL
   }

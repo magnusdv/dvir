@@ -62,7 +62,7 @@ findNonidentifiable = function(dvi) {
   nRefs = sapply(dvi$am, function(x) length(typedMembers(x)))
 
   # Comment column
-  cmt = ifelse(nRefs[fams] == 0, "No references in family", "Unrelated to all references")
+  cmt = ifelse(nRefs[fams] == 0, "No references in family", "No link to references")
   
   # Build summary report
   summary = data.frame(Family = fams,

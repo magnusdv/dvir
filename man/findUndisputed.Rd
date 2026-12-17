@@ -49,7 +49,7 @@ A list with the following entries:
 victims/missing persons are removed, and data from undisputed victims inserted into
 the reference data.
 \item \code{summary}: A data frame summarising the undisputed matches. Victims without
-remaining pairings are marked \verb{Excluded*}.
+remaining pairings are marked \verb{No candidates}.
 \item \code{LRmatrix}: Output from \code{pairwiseLR()} applied to
 the reduced problem.
 }

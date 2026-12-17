@@ -28,19 +28,20 @@
 #'
 #' **Conclusion codes**
 #'
-#' * `Undisputed`: Pairwise match satisfying the criteria in [findUndisputed()].
+#' * `Match (LR)`: Undisputed during reduction, or LR at least `threshold` with
+#'   no remaining competitor reaching `threshold2`. Only the former is fixed
+#'   during reduction by [findUndisputed()].
 #' * `Match (GLR)`: Individual match supported by a joint GLR above or equal to `threshold`.
-#' * `Symmetric match`: Joint GLR above or equal to `threshold` for a symmetric group assignment.
-#' * `Probable`: Pairwise LR above or equal to `threshold2`, without strong competitors.
+#' * `Probable (LR)`: Pairwise LR between the thresholds with no competitor reaching `threshold`.
 #' * `Probable (GLR)`: Individual match supported by a joint GLR between the two thresholds.
-#' * `Symmetric probable`: Symmetric assignment supported by a joint GLR between the two thresholds.
+#' * `Group match`: Group GLR above or equal to `threshold`.
+#' * `Group probable`: Group GLR between the two thresholds.
 #' * `Disputed`: Competing matches involving the same missing person or victim sample.
 #' * `Inconclusive`: Some LR (or GLR) is at least 1, but none reach `threshold2`.
 #' * `No match`: All available LRs (or GLRs) are below 1.
 #' * `Excluded`: All considered pairings have too many genetic inconsistencies.
-#' * `Excluded*`: No compatible pairings remain.
+#' * `No candidates`: No compatible pairings remain.
 #' * `Nonidentifiable`: No genetic connection to reference individuals.
-#' * `Nonidentifiable*`: Became nonidentifiable during iterative reduction.
 #' * `Provided`: Identification supplied manually through [setPairing()] (allows custom conclusions).
 #'
 #' @param dvi A `dviData` object.
@@ -50,7 +51,7 @@
 #' @param maxIncomp	An integer passed onto [findExcluded()]. A pairing is excluded if the
 #'   number of incompatible markers exceeds this.
 #' @param ignoreSex A logical, by default FALSE.
-#' @param strict A logical affecting the definition of undisputed and probable matches.
+#' @param strict If TRUE, any competing pairwise LR above 1 causes a dispute.
 #'   See [findUndisputed()]. Default: FALSE.
 #' @param limit	A number passed onto [findUndisputed()]; only pairwise LR values above
 #'   this are considered.
@@ -118,8 +119,8 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
   non = findNonidentifiable(dvi)
   summariesAM = c(summariesAM, list(non$summary))
   nonPM = .mysetdiff(names(dvi$pm), names(non$dviReduced$pm))
-  sPM = if(length(nonPM)) data.frame(Sample = nonPM, Conclusion = "Excluded*",
-                                    Comment = "No compatible pairings")
+  sPM = if(length(nonPM)) data.frame(Sample = nonPM, Conclusion = "No candidates",
+                                    Comment = "No remaining pairings")
   summariesPM = c(summariesPM, list(sPM))
   dvi = non$dviReduced
   if(verbose)
@@ -159,12 +160,11 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
         s = non$summary
         byFam = split.default(excl$summary$AM$Missing, excl$summary$AM$Family)
         exclText = vapply(byFam, function(x) toString(c(head(x, 2), if(length(x) > 2) "...")), "")
-        s$Conclusion = "Nonidentifiable*"
         s$Comment = paste("After excluding", exclText[s$Family])
         summariesAM = c(summariesAM, list(s))
         nonPM = .mysetdiff(names(dvi$pm), names(non$dviReduced$pm))
-        sPM = if(length(nonPM)) data.frame(Sample = nonPM, Conclusion = "Excluded*",
-                                          Comment = "No compatible pairings")
+        sPM = if(length(nonPM)) data.frame(Sample = nonPM, Conclusion = "No candidates",
+                                          Comment = "No remaining pairings")
         summariesPM = c(summariesPM, list(sPM))
         dvi = non$dviReduced
         logHeader(paste("Nonidentifiable MPs, iteration", iter), verbose, timer)
@@ -266,7 +266,7 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
   logHeader("AM-driven: Pairwise summaries", verbose, timer)
 
   if(length(missing)) {
-    s = .amDrivenPairwise(dvi, threshold2, LRmat, strict = strict, ids = missing,
+    s = .amDrivenPairwise(dvi, threshold, threshold2, LRmat, strict = strict, ids = missing,
                           identified = identifiedPM, omit = names(identifiedAM), skipped = skipped)
     summariesAM = c(summariesAM, list(s))
     if(verbose)
@@ -277,23 +277,23 @@ dviSolve = function(dvi, threshold = 1e4, threshold2 = max(1, threshold/10),
   logHeader("PM-driven: Remaining victims", verbose, timer)
 
   # Resolve competing joint results before summarising unreported samples
-  jointPM = .jointPMSummary(jointPM)
-  summariesPM = c(summariesPM, list(jointPM))
+  resultAM = formatSummary(summariesAM, orientation = "AM", dvi = origdvi, sort = sort)
+  jointRes = .jointSummary(resultAM, jointPM, threshold)
   GLRmat = GLRmat[, colnames(GLRmat) %notin% missing, drop = FALSE]
-  ids = .mysetdiff(vics, jointPM$Sample)
+  ids = .mysetdiff(vics, jointRes$PM$Sample)
   if(verbose)
     cat("Remaining victims:", length(ids), "\n")
   if(length(ids)) {
-    s = .pmDrivenDVI(dvi, threshold2, LRmat, strict = strict, ids = ids,
+    s = .pmDrivenDVI(dvi, threshold, threshold2, LRmat, strict = strict, ids = ids,
                      identified = identifiedAM, omit = names(identifiedPM), GLRmatrix = GLRmat)
     summariesPM = c(summariesPM, list(s))
   }
 
   # Collect results
-  resultAM = formatSummary(summariesAM, orientation = "AM", dvi = origdvi, sort = sort)
+  summariesPM = c(summariesPM, list(jointRes$PM))
   resultPM = formatSummary(summariesPM, orientation = "PM", dvi = origdvi, sort = sort)
 
-  res = list(AM = resultAM, PM = resultPM)
+  res = list(AM = jointRes$AM, PM = resultPM)
   
   if(detailedOutput) {
     res$LRmatrix = LRmat1
