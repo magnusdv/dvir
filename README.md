@@ -150,26 +150,25 @@ res = dviSolve(fire, detailedOutput = TRUE, threshold = 1e4, verbose = TRUE)
 #> 
 #> No change; breaking loop
 #> 
-#> ------ AM-driven: Simple families  [+0.1s | 0.1s] 
-#> 
-#> 0 simple families
-#> 
-#> ------ AM-driven: Complex families  [+0.0s | 0.1s] 
+#> ------ AM-driven: Complex families  [+0.2s | 0.2s] 
 #> 
 #> 1 complex family: F1
 #> 
+#> Family F1
 #> Number of assignments: 34 (exact)
+#>   Family Missing Sample       LR        GLR  Conclusion                                 Comment
+#> 1     F1      M1     V1 121.3476   70582.39 Match (GLR)                       Joint: {M1,M2,M3}
+#> 2     F1      M2  V2/V3  36.5635 2947149.10 Group match Symmetric, full sibs: {M2,M3} = {V2,V3}
+#> 3     F1      M3  V2/V3  36.5635 2947149.10 Group match Symmetric, full sibs: {M2,M3} = {V2,V3}
 #> 
-#>   Family Missing Sample       LR        GLR      Conclusion                            Comment
-#> 1     F1      M1     V1 121.3476   70582.39     Match (GLR)                  Joint: {M1,M2,M3}
-#> 2     F1      M2  V2/V3       NA 2947149.10 Symmetric match Full siblings: {M2, M3} = {V2, V3}
-#> 3     F1      M3  V2/V3       NA 2947149.10 Symmetric match Full siblings: {M2, M3} = {V2, V3}
+#> ------ AM-driven: Pairwise summaries  [+0.7s | 0.9s] 
 #> 
-#> ------ PM-driven: Remaining victims  [+0.6s | 0.8s] 
 #> 
-#> No remaining victims
+#> ------ PM-driven: Remaining victims  [+0.0s | 0.9s] 
 #> 
-#> ------ Analysis complete  [+0.0s | 0.8s] ---------
+#> Remaining victims: 0 
+#> 
+#> ------ Analysis complete  [+0.0s | 0.9s] ---------
 ```
 
 The output contains AM-oriented and PM-oriented summary tables,
@@ -182,16 +181,16 @@ the joint tables used in the analysis:
 | Family | Missing | Sample | LR | GLR | Conclusion | Comment |
 |:---|:---|:---|---:|---:|:---|:---|
 | F1 | M1 | V1 | 121.35 | 70582.39 | Match (GLR) | Joint: {M1,M2,M3} |
-| F1 | M2 | V2/V3 | NA | 2947149.10 | Symmetric match | Full siblings: {M2, M3} = {V2, V3} |
-| F1 | M3 | V2/V3 | NA | 2947149.10 | Symmetric match | Full siblings: {M2, M3} = {V2, V3} |
+| F1 | M2 | V2/V3 | 36.56 | 2947149.10 | Group match | Symmetric, full sibs: {M2,M3} = {V2,V3} |
+| F1 | M3 | V2/V3 | 36.56 | 2947149.10 | Group match | Symmetric, full sibs: {M2,M3} = {V2,V3} |
 
 #### `res$PM`
 
 | Sample | Missing | Family | LR | GLR | Conclusion | Comment |
 |:---|:---|:---|---:|---:|:---|:---|
 | V1 | M1 | F1 | 121.35 | 70582.39 | Match (GLR) | Joint: {M1,M2,M3} |
-| V2 | M2/M3 | F1 | 36.56 | 2947149.10 | Symmetric match | Full siblings: {V2, V3} = {M2, M3} |
-| V3 | M2/M3 | F1 | 1.31 | 2947149.10 | Symmetric match | Full siblings: {V2, V3} = {M2, M3} |
+| V2 | M2/M3 | F1 | 36.56 | 2947149.10 | Group match | Symmetric, full sibs: {M2,M3} = {V2,V3} |
+| V3 | M2/M3 | F1 | 1.31 | 2947149.10 | Group match | Symmetric, full sibs: {M2,M3} = {V2,V3} |
 
 #### `res$LRmatrix`
 
@@ -225,5 +224,6 @@ the joint tables used in the analysis:
 In the `fire` example, V1 is identified as M1 by joint GLR analysis
 (Egeland & Vigeland, 2025). The two remaining victims are matched to the
 two missing full siblings M2 and M3, but the data do not distinguish
-between the two sibling assignments. This is reported as a symmetric
-match.
+between the two sibling assignments. For M2 and M3, the AM table
+therefore shows `Group match` in the Conclusion column, with the
+symmetry indicated in the Comment column.

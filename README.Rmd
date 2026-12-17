@@ -130,4 +130,4 @@ knitr::kable(res$jointTables[[1]] |> head(), digits = 2)
 
 ### Conclusion
 
-In the `fire` example, V1 is identified as M1 by joint GLR analysis (Egeland & Vigeland, 2025). The two remaining victims are matched to the two missing full siblings M2 and M3, but the data do not distinguish between the two sibling assignments. This is reported as a symmetric match.
+In the `fire` example, V1 is identified as M1 by joint GLR analysis (Egeland & Vigeland, 2025). The two remaining victims are matched to the two missing full siblings M2 and M3, but the data do not distinguish between the two sibling assignments. For M2 and M3, the AM table therefore shows `Group match` in the Conclusion column, with the symmetry indicated in the Comment column.
