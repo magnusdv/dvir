@@ -7,6 +7,12 @@
 * Improved reporting of competing matches and inconclusive results.
 * New conclusion `No candidates` distinguishes the absence of eligible pairings from genetic exclusion.
 * New argument `sort` in `dviSolve()` and `formatSummary()` for natural sorting of family and individual IDs.
+* New argument `complex` in `writeFamDVI()`, allowing export of families with multiple missing persons. (Only the first missing in each family will be marked as missing in the Familias output).
+
+## Other
+
+* Fixed false exclusions in `directMatch()` caused by reversed allele order, e.g. `2/1`.
+* `dviJoint()` could give wrong likelihoods if `pairings` was ordered differently from `dvi$pm`.
 
 
 # dvir 3.5.1
