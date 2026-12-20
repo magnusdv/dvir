@@ -114,7 +114,7 @@ dviJoint = function(dvi, assignments = NULL, ignoreSex = FALSE, disableMutations
     stop2("No assignments")
   
   if(is.null(assignments))
-    assignmentMat = expand.grid.nodup(pairings, max = maxAssign, df = FALSE)
+    assignmentMat = expand.grid.nodup(pairings[vics], max = maxAssign, df = FALSE)
   else {
     if(!.mysetequal(names(assignments), vics))
       stop2("Names of supplied assignments do not match `pm` names")
