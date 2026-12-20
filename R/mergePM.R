@@ -363,8 +363,10 @@ directMatch = function(x, y, g1 = NULL, g2 = NULL,
   }
 
   if(dropout == 0) {
-    if(!all(miss1 | miss2 | g1 == g2))
+    diff = nonmiss[g1[nonmiss] != g2[nonmiss]]
+    if(length(diff) && any(g1[diff] != sub("^([^/]+)/([^/]+)$", "\\2/\\1", g2[diff])))
       return(0)
+
   
     lik = .lik1[nonmiss] %||% likelihood(x, markers = nonmiss)
     return(prod(1/lik))
