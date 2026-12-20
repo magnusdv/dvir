@@ -115,7 +115,8 @@ amDrivenDVI = function(dvi, fams = NULL, threshold = 1e4, threshold2 = max(1, th
 .competitorText = function(id, x, stat = "LR", weak = FALSE, joint = NULL, target = NULL) {
   k = if(weak) which.max(x) else head(order(x, decreasing = TRUE), 3L)
   txt = id[k]
-  txt[1] = sprintf("%s (%s=%.2g)", txt[1], stat, x[k[1]])
+  val = sub("e\\+?(-?)0*", "e\\1", sprintf("%.2g", x[k[1]]))  # LR format
+  txt[1] = sprintf("%s (%s=%s)", txt[1], stat, val)
 
   # Already identified candidates are listed separately
   if(length(joint)) txt = paste(txt, joint[k])

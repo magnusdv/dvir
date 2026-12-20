@@ -27,7 +27,7 @@ test_that("Competitors at the two thresholds have different effects", {
   m = matrix(c(400, 50, 100), 3, dimnames = list(c("V1", "V2", "V3"), "M1"))
   a = .pairwiseSummary(t.default(m), "M1", 500, 50)
   expect_equal(a$Conclusion, "Probable (LR)")
-  expect_equal(a$Comment, "Competitors: V3 (LR=1e+02), V2")
+  expect_equal(a$Comment, "Competitors: V3 (LR=1e2), V2")
   expect_equal(.pairwiseSummary(m, "V1", 500, 50, strict = TRUE)$Conclusion, "Disputed")
 
   # Raising the best LR to 500 changes all three PM rows
@@ -42,7 +42,7 @@ test_that("Tied IDs are abbreviated and the same rival is listed only once", {
   p = .pmDrivenDVI(example2, 500, 50, m)
   expect_equal(p$Missing[1], "M1/M2/...")
   expect_equal(p$Family[1], "F1/F2")
-  expect_equal(p$Comment[1], "Equal best LRs. Competitor for M1/M2/...: V2 (LR=2e+02)")
+  expect_equal(p$Comment[1], "Equal best LRs. Competitor for M1/M2/...: V2 (LR=2e2)")
 })
 
 test_that("Both ways to skip joint analysis retain pairwise results", {
