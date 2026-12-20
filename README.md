@@ -22,12 +22,13 @@ The methodology and algorithms of **dvir** are described in
 - Vigeland & Egeland (2021): [Joint DNA-based Disaster Victim
   Identification](https://www.nature.com/articles/s41598-021-93071-5)
 
-The **dvir** package is part of the [pedsuite](https://pedsuite.org/), a
-collection of R packages for pedigree analysis. Much of the machinery
-behind **dvir** is imported from other pedsuite packages, especially
-**pedtools** for handling pedigree data, and **forrel** for the
-calculation of likelihood ratios. A comprehensive presentation of these
-packages, and much more, can be found in the book [Pedigree Analysis in
+The **dvir** package is part of the
+[pedsuite](https://github.com/magnusdv/pedsuite/), a collection of R
+packages for pedigree analysis. Much of the machinery behind **dvir** is
+imported from other pedsuite packages, especially **pedtools** for
+handling pedigree data, and **forrel** for the calculation of likelihood
+ratios. A comprehensive presentation of these packages, and much more,
+can be found in the book [Pedigree Analysis in
 R](https://shop.elsevier.com/books/pedigree-analysis-in-r/vigeland/978-0-12-824430-2).
 
 ## Installation
@@ -150,7 +151,7 @@ res = dviSolve(fire, detailedOutput = TRUE, threshold = 1e4, verbose = TRUE)
 #> 
 #> No change; breaking loop
 #> 
-#> ------ AM-driven: Complex families  [+0.2s | 0.2s] 
+#> ------ AM-driven: Complex families  [+0.1s | 0.1s] 
 #> 
 #> 1 complex family: F1
 #> 
@@ -161,14 +162,14 @@ res = dviSolve(fire, detailedOutput = TRUE, threshold = 1e4, verbose = TRUE)
 #> 2     F1      M2  V2/V3  36.5635 2947149.10 Group match Symmetric, full sibs: {M2,M3} = {V2,V3}
 #> 3     F1      M3  V2/V3  36.5635 2947149.10 Group match Symmetric, full sibs: {M2,M3} = {V2,V3}
 #> 
-#> ------ AM-driven: Pairwise summaries  [+0.7s | 0.9s] 
+#> ------ AM-driven: Pairwise summaries  [+0.6s | 0.7s] 
 #> 
 #> 
-#> ------ PM-driven: Remaining victims  [+0.0s | 0.9s] 
+#> ------ PM-driven: Remaining victims  [+0.0s | 0.7s] 
 #> 
 #> Remaining victims: 0 
 #> 
-#> ------ Analysis complete  [+0.0s | 0.9s] ---------
+#> ------ Analysis complete  [+0.0s | 0.7s] ---------
 ```
 
 The output contains AM-oriented and PM-oriented summary tables,
