@@ -171,11 +171,11 @@ amDrivenDVI = function(dvi, fams = NULL, threshold = 1e4, threshold2 = max(1, th
   hits = which(am$Conclusion == "Match (LR)" & am$Sample %in% s$Sample)
   for(i in hits) {
     j = which(s$Sample == am$Sample[i])
-    if(!all(s$Conclusion[j] == "Probable (GLR)"))
+    if(!all(s$Conclusion[j] %in% c("Probable (GLR)", "Group probable")))
       next
 
     # Mark both sides as disputed
-    k = match(s$Missing[j], am$Missing)
+    k = match(s$Missing[j], am$Missing, nomatch = 0L)
     am$Conclusion[c(i, k)] = "Disputed"
     am$Comment[i] = .competitorText(s$Missing[j], s$GLR[j], "GLR")
     note = .competitorText(am$Missing[i], am$LR[i])
