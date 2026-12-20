@@ -132,7 +132,7 @@ amDrivenDVI = function(dvi, fams = NULL, threshold = 1e4, threshold2 = max(1, th
 # Keep all AM rows but only the strongest joint result per sample in PM
 .jointSummary = function(am, dfs, threshold) {
   s = do.call(rbind, unname(dfs))
-  if(is.null(s) || !anyDuplicated.default(s$Sample))
+  if(is.null(s))
     return(list(AM = am, PM = s))
 
   dup = which(duplicated.default(s$Sample) | duplicated.default(s$Sample, fromLast = TRUE))
@@ -165,6 +165,25 @@ amDrivenDVI = function(dvi, fams = NULL, threshold = 1e4, threshold2 = max(1, th
       am$Comment[idx] = s$Comment[i]
     }
   }
+  
+  # Pairwise matches competing with probable joint matches
+  hits = which(am$Conclusion == "Match (LR)" & am$Sample %in% s$Sample)
+  for(i in hits) {
+    j = which(s$Sample == am$Sample[i])
+    if(!all(s$Conclusion[j] == "Probable (GLR)"))
+      next
+
+    # Mark both sides as disputed
+    k = match(s$Missing[j], am$Missing)
+    am$Conclusion[c(i, k)] = "Disputed"
+    am$Comment[i] = .competitorText(s$Missing[j], s$GLR[j], "GLR")
+    note = .competitorText(am$Missing[i], am$LR[i])
+    am$Comment[k] = paste(am$Comment[k], note, sep = ". ")
+
+    # Show the pairwise match in the PM table
+    s[j[keep[j]], ] = am[i, names(s)]
+  }
+  
   list(AM = am, PM = s[keep, , drop = FALSE])
 }
 
