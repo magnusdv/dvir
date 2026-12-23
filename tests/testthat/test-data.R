@@ -43,3 +43,11 @@ test_that("buildAM retains group tags in long names", {
   y = buildAM(x)
   expect_identical(names(y$family), c("F1_S1 [spouse:A]", "F1_S2 [son:A]"))
 })
+
+test_that("planecrash marker sex attributes match pedigree sex", {
+  expect_equal(unname(getSex(planecrash$pm)), rep(2L, length(planecrash$pm)))
+  for (ped in c(planecrash$pm, planecrash$am)) {
+    marker_sex = lapply(ped$MARKERS, attr, "sex")
+    expect_true(all(vapply(marker_sex, identical, logical(1), ped$SEX)))
+  }
+})
