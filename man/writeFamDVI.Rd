@@ -39,8 +39,8 @@ tried in order: "Familias3.exe", "C:/Program Files (x86)/Familias3/Familias3.exe
 
 \item{complex}{How to handle complex families. The default, \code{"error"}, requires exactly
 one missing person per family. With \code{"first"}, only the first missing person per
-family (in the order of \code{x$missing}) is targeted for identification. Other pedigree
-members are retained, and families without missing persons are omitted.}
+family (in the order of \code{x$missing}) is targeted for identification. Families without
+missing persons are omitted.}
 
 \item{trimUntypedLeaves}{Logical. If TRUE (default), recursively remove untyped leaves
 other than the targeted missing persons before export.}
