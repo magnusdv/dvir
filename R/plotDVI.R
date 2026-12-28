@@ -22,7 +22,8 @@
 #' @param dev.height,dev.width Plot height and widths in inches. These are optional, and
 #'   only relevant if `newdev = TRUE`.
 #' @param newdev A logical indicating if a new plot window should be opened.
-#' @param ... Further parameters to be passed on to [pedtools::plot.ped()], e.g.,
+#' @param pedplot A logical. If TRUE, use `pedplot` to draw the AM pedigrees.
+#' @param ... Further parameters to be passed on to the pedigree plot function, e.g.,
 #'   `marker`, `cex`, `cex.main`, `symbolsize`.
 #'
 #' @return NULL
@@ -53,7 +54,7 @@ plotDVI = function(dvi, pm = TRUE, am = TRUE, style = 1, famnames = NA,
                    cex = NA, cex.titles = NA, col = 1, lwd = 1, fill = NA, carrier = NULL, 
                    widths = NULL, heights = NULL, nrowPM = NA, nrowAM = NA, ncolAM = NA,
                    dev.height = NULL, dev.width = NULL, 
-                   newdev = !is.null(c(dev.height, dev.width)), ...) {
+                   newdev = !is.null(c(dev.height, dev.width)), pedplot = FALSE, ...) {
   
   # Ensure proper dviData object
   dvi = consolidateDVI(dvi)
@@ -77,6 +78,9 @@ plotDVI = function(dvi, pm = TRUE, am = TRUE, style = 1, famnames = NA,
     plotPM(PM, hatched = hatched, title = titles[1], nrow = nrowPM, ...)
     return(invisible())
   }
+  
+  if(pedplot && !requireNamespace("pedplot", quietly = TRUE))
+    stop2("Package 'pedplot' is required when pedplot = TRUE")
   
   # By now: AM plot is nonempty (but may have empty panels)
   amDim = amArrayDim(nam, nrowAM, ncolAM)
@@ -133,6 +137,9 @@ plotDVI = function(dvi, pm = TRUE, am = TRUE, style = 1, famnames = NA,
     fill = list("pink" = miss)
   else if(style == 2) {
     col = list("red" = miss); carrier = miss; lwd = list("1.2" = miss)} 
+
+  # Choose pedigree plot function
+  plotFun = if(pedplot) plotWithPedplot else graphics::plot
   
   # Loop through AMs
   nms = names(AM)
@@ -141,8 +148,10 @@ plotDVI = function(dvi, pm = TRUE, am = TRUE, style = 1, famnames = NA,
     mar = c(1.5,2,1.5,2)
     if(rw == 1) mar[3] = topmar
     if(rw == amDim[1]) mar[1] = 2
-    plot(AM[[i]], hatched = hatched, title = if(famnames) nms[i], margins = mar,
-         cex = cex, cex.main = cex+0.2, fill = fill, col = col, lwd = lwd, carrier = carrier, ...)
+    
+    plotFun(AM[[i]], hatched = hatched, title = if(famnames) nms[i], margins = mar,
+              cex = cex, cex.main = cex+0.2, fill = fill, col = col, lwd = lwd,
+              carrier = carrier, ...)
   }
   
   # X coordinate of PM/AM plot regions (converted to value in [0,1])
@@ -174,6 +183,20 @@ plotDVI = function(dvi, pm = TRUE, am = TRUE, style = 1, famnames = NA,
   }
   
   invisible(c(plotdims, list(layout = layoutMat)))
+}
+
+# Plot an AM family with pedplot, keeping the labels and colours from pedtools
+plotWithPedplot = function(x, cex, cex.main, margins, hatched, carrier, deceased = NULL, ...) {
+  a = pedtools::.pedAnnotation(x, ...)
+
+  # Handle hatching separately since pedtools uses fill for the hatch colour
+  if(is.function(hatched))
+    hatched = hatched(x)
+
+  pedplot::plotPed(x, labs = unname(a$textUnder), cex = cex, title = a$title,
+                   titleArgs = list(cex = cex.main * par("cex")), 
+                   margins = margins, col = a$colvec, fill = a$fillvec, lwd = a$lwdvec,
+                   hatched = hatched, carrier = carrier, deceased = deceased)
 }
 
 # Default layout of AM families: Up to 5 columns

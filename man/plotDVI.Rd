@@ -27,6 +27,7 @@ plotDVI(
   dev.height = NULL,
   dev.width = NULL,
   newdev = !is.null(c(dev.height, dev.width)),
+  pedplot = FALSE,
   ...
 )
 }
@@ -68,7 +69,9 @@ only relevant if \code{newdev = TRUE}.}
 
 \item{newdev}{A logical indicating if a new plot window should be opened.}
 
-\item{...}{Further parameters to be passed on to \code{\link[pedtools:plot.ped]{pedtools::plot.ped()}}, e.g.,
+\item{pedplot}{A logical. If TRUE, use \code{pedplot} to draw the AM pedigrees.}
+
+\item{...}{Further parameters to be passed on to the pedigree plot function, e.g.,
 \code{marker}, \code{cex}, \code{cex.main}, \code{symbolsize}.}
 }
 \description{
