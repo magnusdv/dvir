@@ -180,7 +180,7 @@ consolidateDVI = function(dvi, dedup = FALSE) {
   if(any(ids$Missing %in% dvi$missing))
     stop2("Fixed identification collides with active MP:", .myintersect(ids$Missing, dvi$missing))
 
-  if(dedup)
+  if(dedup && anyDuplicated.default(c(labels(dvi$am), names(dvi$pm))))
     dvi = relabelDVI(dvi, othersPrefix = "")
   
   dvi
