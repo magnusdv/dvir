@@ -11,9 +11,9 @@ writeFamDVI(
   dbOnly = FALSE,
   openFam = FALSE,
   FamiliasPath = NULL,
-  verbose = TRUE,
   complex = c("error", "first"),
-  trimUntypedLeaves = TRUE
+  trimUntypedLeaves = TRUE,
+  verbose = TRUE
 )
 }
 \arguments{
@@ -35,15 +35,16 @@ Familias installation.}
 \item{FamiliasPath}{The path to the Familias executable. If empty, the following are
 tried in order: "Familias3.exe", "C:/Program Files (x86)/Familias3/Familias3.exe".}
 
-\item{verbose}{A logical, by default TRUE.}
-
-\item{complex}{How to handle complex families. The default, \code{"error"}, requires exactly
-one missing person per family. With \code{"first"}, only the first missing person per
-family (in the order of \code{x$missing}) is targeted for identification. Families without
-missing persons are omitted.}
+\item{complex}{A character, either "error" or "first", indicating how to handle complex
+families, i.e., with more than one missing person. If "error" (default), the function
+stops with an error. If "first", only the first missing person per family (in the
+order of \code{x$missing}) is marked as missing. Families without any missing persons are
+omitted.}
 
 \item{trimUntypedLeaves}{Logical. If TRUE (default), recursively remove untyped leaves
 other than the targeted missing persons before export.}
+
+\item{verbose}{A logical, by default TRUE.}
 }
 \value{
 The file name is returned invisibly.
