@@ -1,3 +1,10 @@
+# dev
+
+* Refreshed internal datasets and updated their generation scripts in `data-raw`.
+* Optionally use **pedplot** in `plotDVI()` if installed.
+* `writeFamDVI()` gains argument `trimUntypedLeaves`, since such individuals may cause Familias to crash.
+
+
 # dvir 3.6.0
 
 ## New features
