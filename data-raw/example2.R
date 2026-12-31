@@ -1,6 +1,6 @@
 ### Small DVI example, 3 victims, two reference families with 3 MP-s
 
-library(pedtools)
+library(dvir)
 
 # Attributes of the marker locus
 loc = list(name = "L1", alleles = 1:10, afreq = rep(0.1, 10))

@@ -1,8 +1,8 @@
 # Data for Exercise 4.9.8 of "Mass Identifications" (KETP, 2021)
 
-x = familias2dvir("data-raw/KETPex498.fam", missingPrefix = "M")
+library(dvir)
 
-plotDVI(x)
+x = familias2dvir("data-raw/KETPex498.fam", missingPrefix = "M")
 
 # Relabel and reorder to agree with book (p.126)
 am = x$am[[1]] |>

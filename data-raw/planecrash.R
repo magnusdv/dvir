@@ -1,5 +1,4 @@
 # Dataset based on Exercise 3.3 EKM (2015)
-# NB: OUTDATED CODE!
  
 library(dvir)
 
@@ -23,6 +22,9 @@ am = lapply(1:5, function(i) {
   # refs -> R1, R2, ... (single ref in each fam)
   relabel(fam, old = typedMembers(fam), new = refs[i])
 })
+
+# All missing persons are female
+am = setSex(am, ids = missing, sex = 2)
 
 # Collect and save
 planecrash = dviData(pm = pm, am = am, missing = missing)

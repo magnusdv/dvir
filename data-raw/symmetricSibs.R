@@ -1,6 +1,6 @@
 ### DVI case illustrating symmetric solutions
 
-library(pedsuite)
+library(dvir)
 
 refs = paste0("R", 1:3)
 miss = paste0("M", 1:6)
@@ -13,10 +13,10 @@ fams = list(
 )
 
 # Database
-db = NorwegianFrequencies[1:13]
+db = forrel::NorwegianFrequencies[1:13]
 
 # Simulate AM data
-am = fams |> profileSim(ids = c(refs, miss), markers = db, seed = 1)
+am = fams |> forrel::profileSim(ids = c(refs, miss), markers = db, seed = 1)
 
 # Transfer to PM data
 pm = singletons(miss) |> 
@@ -34,7 +34,7 @@ pm2 = pm |> removeIndividuals("V4")
 
 # Remove M6 (Idea: Now V5 and V6 both match M5)
 am2 = am |> removeIndividuals("M6")
-miss2 = setdiff(miss, "M6")
+miss2 = miss[-6]
 
 # DVI object
 symmetricSibs = dviData(pm = pm2, am = am2, missing = miss2)

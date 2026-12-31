@@ -1,16 +1,16 @@
-# ICMP example: 
+# ICMP example:
 # Inspired by page 18 of https://few.vu.nl/~ksn560/Block-III-PartI-KS-ISFG2017.pdf
 
 library(dvir)
 
 vics = paste0("V", 1:5)
-refs = c(paste0("R", 1:6))
+refs = paste0("R", 1:6)
 missing = paste0("M", 1:12)
 
 CODIS = readFreqDatabase("data-raw/codis.txt")
 
 # Reference pedigree
-df = read.table(header = TRUE, text = 
+df = read.table(header = TRUE, text =
 "id fid mid sex
   1   0   0   1
   2   0   0   2
@@ -34,18 +34,18 @@ df = read.table(header = TRUE, text =
  M9  M4  R5   2
 M10  M5  M6   1
 M11  M5  M6   1
-M12  M5  M6   2") 
+M12  M5  M6   2")
 
-am = df |> 
-  as.ped() |> 
-  setMarkers(locusAttributes = CODIS) |> 
+am = df |>
+  as.ped() |>
+  setMarkers(locusAttributes = CODIS) |>
   forrel::profileSim(ids = c(refs, missing), seed = 42)
 
 pm = singletons(vics, sex = c(2,1,2,1,2))
 
 # Transfer from true solution
-pm = transferMarkers(from = am, to = pm, 
-                     idsFrom = c("M6", "M10", "M12", "M8", "M1"), 
+pm = transferMarkers(from = am, to = pm,
+                     idsFrom = c("M6", "M10", "M12", "M8", "M1"),
                      idsTo = vics)
 
 # Delete data from missing persons in AM
@@ -55,7 +55,6 @@ am = removeGenotypes(am, ids = missing)
 icmp = dviData(pm = pm, am = am, missing = missing)
 
 usethis::use_data(icmp, overwrite = TRUE)
-
 
 #--------------------
 # Checks

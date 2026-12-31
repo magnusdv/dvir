@@ -1,7 +1,6 @@
 # Example featured in the GLR paper (Egeland & Vigeland 2024)
 # Code copied from https://github.com/magnusdv/GLR-paper/blob/master/examples/example2-dvi/1-generate-data.R
 
-library(pedsuite)
 library(dvir)
 
 # Database

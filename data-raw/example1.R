@@ -1,6 +1,6 @@
 ### DVI example showing that forward selection may fail
 
-library(pedtools)
+library(dvir)
 
 loc = list(name = "L1", alleles = 1:3, afreq = c(0.05, 0.05, 0.9))
 
@@ -22,7 +22,7 @@ am = nuclearPed(father = "M1", mother = "R1", child = "M2") |>
 missing = c("M1", "M2", "M3")
 
 # Collect and save
-example11 = dviData(pm = pm, am = am, missing = missing)
+example1 = dviData(pm = pm, am = am, missing = missing)
 usethis::use_data(example1, overwrite = TRUE)
 
 # Check

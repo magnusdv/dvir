@@ -1,9 +1,9 @@
 # Data for Example 4.8.1 of Kling et al. (2021) 
 # Mass Identifications: Statistical Methods in Forensic Genetics"
 
-x = pedFamilias::readFam("data-raw/Ch4-table-4-4.fam")
+library(dvir)
 
-plotPedList(x, dev.height = 5, margins = 1, hatched = typedMembers, marker = 1:2)
+x = pedFamilias::readFam("data-raw/Ch4-table-4-4.fam")
 
 vics    = paste0("V", 1:2)
 missing = paste0("M", 1:2)
