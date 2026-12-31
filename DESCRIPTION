@@ -31,7 +31,7 @@ Imports:
     verbalisr
 Suggests: 
     knitr,
-    pedplot,
+    pedplot (>= 0.2.1),
     rmarkdown,
     testthat (>= 3.0.0)
 Encoding: UTF-8

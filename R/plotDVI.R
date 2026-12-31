@@ -196,7 +196,8 @@ plotWithPedplot = function(x, cex, cex.main, margins, hatched, carrier, deceased
   pedplot::plotPed(x, labs = unname(a$textUnder), cex = cex, title = a$title,
                    titleArgs = list(cex = cex.main * par("cex")), 
                    margins = margins, col = a$colvec, fill = a$fillvec, lwd = a$lwdvec,
-                   hatched = hatched, carrier = carrier, deceased = deceased)
+                   hatched = hatched, carrier = carrier, deceased = deceased,
+                   textOverflow = c(0, 0.8))
 }
 
 # Default layout of AM families: Up to 5 columns
